@@ -1,0 +1,1339 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#3555FF">
+<meta name="description" content="Сканер продуктов: штрих-код, состав, пищевые добавки E и личные противопоказания.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>СоставОК</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Layout: one narrow phone column, a bold blue "scan" block on top, label-like cards below, grade letters like a nutrition sticker */
+:root{
+  --bg:#EDF1FA; --surface:#FFFFFF; --surface-2:#F5F7FD; --ink:#0F1830; --muted:#58627F; --line:#D8DFEE;
+  --accent:#3555FF; --accent-ink:#FFFFFF; --accent-soft:#E3E8FF; --sun:#FFCC33; --sun-ink:#2A2100;
+  --ga:#0FA968; --gb:#7CC21B; --gc:#E8A800; --gd:#F2701D; --ge:#E5383B;
+  --ok-bg:#E2F6EC; --ok-fg:#0B6B44; --warn-bg:#FFF2D1; --warn-fg:#7A5200; --bad-bg:#FFE3E3; --bad-fg:#9E1C1F;
+  --shadow:0 1px 2px rgba(15,24,48,.06),0 8px 24px rgba(15,24,48,.07);
+  --f-display:"Unbounded","Manrope",system-ui,sans-serif;
+  --f-body:"Manrope",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0A0F1F; --surface:#141B30; --surface-2:#1A2340; --ink:#EAF0FF; --muted:#9BA7C7; --line:#28324F;
+  --accent:#7189FF; --accent-ink:#0A0F1F; --accent-soft:#222C55; --sun:#FFD659; --sun-ink:#2A2100;
+  --ga:#2FCB86; --gb:#9BDB3F; --gc:#F5BE2A; --gd:#FF8A45; --ge:#FF5C5F;
+  --ok-bg:#0F3325; --ok-fg:#7BE3B2; --warn-bg:#3A2D08; --warn-fg:#FFD877; --bad-bg:#3D1416; --bad-fg:#FF9C9E;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0A0F1F; --surface:#141B30; --surface-2:#1A2340; --ink:#EAF0FF; --muted:#9BA7C7; --line:#28324F;
+  --accent:#7189FF; --accent-ink:#0A0F1F; --accent-soft:#222C55; --sun:#FFD659; --sun-ink:#2A2100;
+  --ga:#2FCB86; --gb:#9BDB3F; --gc:#F5BE2A; --gd:#FF8A45; --ge:#FF5C5F;
+  --ok-bg:#0F3325; --ok-fg:#7BE3B2; --warn-bg:#3A2D08; --warn-fg:#FFD877; --bad-bg:#3D1416; --bad-fg:#FF9C9E;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25); color-scheme:dark}
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+img{max-width:100%}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:env(safe-area-inset-top,0px) calc(40px + env(safe-area-inset-bottom,0px))}
+.wrap{max-width:480px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;letter-spacing:-.01em}
+h1{font-size:1.6rem;line-height:1.15;font-weight:800}
+h2{font-size:1.08rem;font-weight:600}
+h3{font-size:.95rem;font-weight:600}
+p{margin:0}
+.muted{color:var(--muted)}
+.small{font-size:.84rem}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+a{color:var(--accent)}
+
+/* top bar */
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:14px}
+.logo{display:flex;align-items:center;gap:8px;font-family:var(--f-display);font-weight:800;font-size:1.12rem;letter-spacing:-.02em;background:none;border:0;padding:0;cursor:pointer}
+.logo-mark{width:30px;height:30px;border-radius:9px;background:var(--accent);display:grid;place-items:center}
+.logo b{color:var(--accent)}
+.chip-btn{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 12px;font-weight:700;font-size:.84rem;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.icon-btn{border:1px solid var(--line);background:var(--surface);border-radius:12px;width:40px;height:40px;display:grid;place-items:center;cursor:pointer;flex:none}
+
+/* hero */
+.hero{background:var(--accent);color:var(--accent-ink);border-radius:24px;padding:20px;display:flex;flex-direction:column;gap:14px;position:relative;overflow:hidden}
+.hero h1{color:var(--accent-ink)}
+.hero p{opacity:.9}
+.hero .stripes{position:absolute;right:-6px;top:14px;display:flex;gap:3px;opacity:.22;pointer-events:none}
+.hero .stripes i{display:block;background:var(--accent-ink);height:86px}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;border:0;border-radius:16px;padding:15px 18px;font-weight:800;font-size:1rem;cursor:pointer;text-align:center;text-decoration:none}
+.btn-sun{background:var(--sun);color:var(--sun-ink)}
+.btn-primary{background:var(--accent);color:var(--accent-ink)}
+.btn-ghost{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+.btn-soft{background:var(--accent-soft);color:var(--ink)}
+.btn:disabled{opacity:.55;cursor:default}
+.code-row{display:flex;gap:8px}
+.code-row input{flex:1;min-width:0;border-radius:14px;border:0;padding:13px 14px;font-family:var(--f-mono);font-size:1rem;background:rgba(255,255,255,.95);color:#0F1830;letter-spacing:.06em}
+.code-row input::placeholder{color:#6b7594;letter-spacing:0}
+.code-row button{border:0;border-radius:14px;padding:0 16px;font-weight:800;background:var(--ink);color:var(--bg);cursor:pointer}
+.hero .code-row button{background:#0F1830;color:#fff}
+
+/* cards & sections */
+.card{background:var(--surface);border-radius:20px;padding:16px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:12px}
+.sec-title{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.label{font-size:.72rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.ways{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.way{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:6px;min-width:0}
+.way strong{font-size:.95rem;line-height:1.25}
+.way span{font-size:.8rem;color:var(--muted);line-height:1.35}
+.way .ic{width:34px;height:34px;border-radius:10px;background:var(--accent-soft);display:grid;place-items:center;color:var(--accent)}
+
+.list{display:flex;flex-direction:column}
+.row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line);background:none;border-left:0;border-right:0;border-bottom:0;width:100%;text-align:left;cursor:pointer;color:inherit}
+.row:first-child{border-top:0}
+.row .grow{flex:1;min-width:0}
+.row .t{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .s{font-size:.8rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag{font-size:.68rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:var(--surface-2);color:var(--muted);border-radius:6px;padding:2px 6px;white-space:nowrap}
+
+/* grade badge */
+.grade{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-family:var(--f-display);font-weight:800;font-size:1.15rem;color:#fff;flex:none}
+.g-A{background:var(--ga)}.g-B{background:var(--gb)}.g-C{background:var(--gc)}.g-D{background:var(--gd)}.g-E{background:var(--ge)}
+.g-A,.g-B,.g-C{color:#14200A}
+.grade.sm{width:34px;height:34px;font-size:.95rem;border-radius:10px}
+
+/* onboarding */
+.groups{display:flex;flex-direction:column;gap:18px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:9px 14px;font-weight:700;font-size:.9rem;cursor:pointer;display:inline-flex;align-items:center;gap:6px;color:var(--ink)}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip[aria-pressed="true"]::before{content:"✓";font-weight:800}
+.chip.none[aria-pressed="true"]{background:var(--ga);border-color:var(--ga);color:#08271A}
+.sticky-foot{position:sticky;bottom:0;padding-block:12px calc(12px + env(safe-area-inset-bottom,0px));background:linear-gradient(to top,var(--bg) 70%,transparent);display:flex;flex-direction:column;gap:6px}
+
+/* result */
+.res-top{display:flex;gap:16px;align-items:center}
+.ring{position:relative;width:108px;height:108px;flex:none}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.ring .num{font-family:var(--f-display);font-weight:800;font-size:1.9rem}
+.ring .of{font-size:.72rem;color:var(--muted);margin-top:3px}
+.res-name{font-family:var(--f-display);font-size:1.15rem;font-weight:600;line-height:1.2;overflow-wrap:anywhere}
+.verdict{display:inline-flex;align-items:center;gap:8px;font-weight:800}
+.banner{border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.banner.ok{background:var(--ok-bg);color:var(--ok-fg)}
+.banner.warn{background:var(--warn-bg);color:var(--warn-fg)}
+.banner.bad{background:var(--bad-bg);color:var(--bad-fg)}
+.banner.neutral{background:var(--surface-2);color:var(--muted)}
+.banner h2{font-size:1rem;color:inherit}
+.banner ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
+.banner li{color:var(--ink)}
+.banner li b{color:inherit}
+.factors{display:flex;flex-direction:column;gap:8px}
+.factor{display:flex;gap:10px;align-items:flex-start}
+.pts{font-family:var(--f-mono);font-weight:700;font-size:.8rem;border-radius:8px;padding:2px 7px;flex:none;min-width:44px;text-align:center}
+.pts.neg{background:var(--bad-bg);color:var(--bad-fg)}
+.pts.pos{background:var(--ok-bg);color:var(--ok-fg)}
+.pts.zero{background:var(--surface-2);color:var(--muted)}
+.add{border-top:1px solid var(--line);padding:10px 0}
+.add:first-child{border-top:0}
+.add summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none}
+.add summary::-webkit-details-marker{display:none}
+.ecode{font-family:var(--f-mono);font-weight:700;font-size:.82rem;border-radius:8px;padding:4px 7px;min-width:62px;text-align:center;flex:none}
+.r0{background:var(--ok-bg);color:var(--ok-fg)}
+.r1{background:var(--surface-2);color:var(--ink)}
+.r2{background:var(--warn-bg);color:var(--warn-fg)}
+.r3{background:var(--bad-bg);color:var(--bad-fg)}
+.add .nm{flex:1;min-width:0;font-weight:700;line-height:1.3}
+.add .lvl{font-size:.74rem;font-weight:800;white-space:nowrap}
+.add p{margin-top:8px;font-size:.88rem;color:var(--muted)}
+.add .for-you{margin-top:6px;font-size:.85rem;font-weight:700;color:var(--bad-fg)}
+.nut{display:grid;grid-template-columns:1fr auto auto;gap:8px 12px;align-items:center}
+.nut .v{font-family:var(--f-mono);font-variant-numeric:tabular-nums;text-align:right}
+.dot{font-size:.72rem;font-weight:800;border-radius:999px;padding:2px 9px;text-align:center}
+.dot.lo{background:var(--ok-bg);color:var(--ok-fg)}
+.dot.mid{background:var(--warn-bg);color:var(--warn-fg)}
+.dot.hi{background:var(--bad-bg);color:var(--bad-fg)}
+.ingr{font-size:.9rem;color:var(--muted);overflow-wrap:anywhere}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+/* forms */
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-weight:700;font-size:.88rem}
+.field input,.field textarea{border:1.5px solid var(--line);background:var(--surface);border-radius:14px;padding:12px 13px;width:100%;min-width:0}
+.field textarea{min-height:130px;resize:vertical;line-height:1.45}
+.nut-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+details.more>summary{cursor:pointer;font-weight:700;color:var(--accent)}
+.notice{border-radius:14px;padding:12px 14px;background:var(--surface-2);font-size:.86rem;color:var(--muted)}
+.notice b{color:var(--ink)}
+.err{background:var(--bad-bg);color:var(--bad-fg);border-radius:14px;padding:12px 14px;font-size:.9rem;font-weight:600}
+.photo-prev{border-radius:14px;max-height:220px;object-fit:contain;background:var(--surface-2);width:100%}
+.bc-box{display:flex;align-items:center;gap:12px;background:var(--surface-2);border-radius:14px;padding:12px}
+.bc-box .mono{font-size:1.15rem;letter-spacing:.08em;font-weight:700;overflow-wrap:anywhere}
+.limits{display:flex;flex-direction:column;gap:8px;font-size:.88rem}
+.limits li{color:var(--muted)}
+.limits ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
+.foot-note{font-size:.78rem;color:var(--muted);text-align:center;padding-inline:8px}
+
+/* loading */
+.loading{display:flex;flex-direction:column;align-items:center;gap:14px;padding:40px 10px;text-align:center}
+.scanline{width:150px;height:84px;border-radius:12px;background:repeating-linear-gradient(90deg,var(--ink) 0 3px,transparent 3px 6px,var(--ink) 6px 7px,transparent 7px 11px);position:relative;overflow:hidden;opacity:.85}
+.scanline::after{content:"";position:absolute;left:0;right:0;height:3px;background:var(--ge);box-shadow:0 0 12px var(--ge);top:10%;animation:scan 1.4s ease-in-out infinite alternate}
+@keyframes scan{to{top:86%}}
+@media (prefers-reduced-motion:reduce){.scanline::after{animation:none;top:48%}}
+/* live scanner */
+.scanner{position:fixed;inset:0;z-index:50;background:#000;color:#fff;display:flex;flex-direction:column}
+.scanner video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sc-top{position:relative;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px));background:linear-gradient(rgba(0,0,0,.6),transparent)}
+.sc-btn{border:0;border-radius:999px;background:rgba(255,255,255,.18);color:#fff;font-weight:800;padding:10px 14px;cursor:pointer;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.sc-btn[aria-pressed="true"]{background:#FFCC33;color:#2A2100}
+.sc-frame{position:absolute;z-index:1;left:50%;top:45%;width:min(82vw,380px);height:min(42vw,190px);transform:translate(-50%,-50%);border-radius:18px;box-shadow:0 0 0 9999px rgba(0,0,0,.45);border:3px solid rgba(255,255,255,.9)}
+.sc-frame::after{content:"";position:absolute;left:6%;right:6%;top:50%;height:2px;background:#FF4D4F;box-shadow:0 0 10px #FF4D4F;animation:pulse 1.2s ease-in-out infinite}
+.sc-frame.hit{border-color:#2FCB86}
+@keyframes pulse{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.sc-frame::after{animation:none}}
+.sc-bottom{position:absolute;z-index:2;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;padding:20px max(16px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));background:linear-gradient(transparent,rgba(0,0,0,.75))}
+.sc-bottom p{font-weight:700;max-width:340px}
+.sc-row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.offimg{width:72px;height:72px;object-fit:contain;border-radius:12px;background:#fff;flex:none}
+.prog{width:100%;max-width:260px;height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.prog i{display:block;height:100%;background:var(--accent);width:0;transition:width .2s}
+/* plus */
+.plus-badge{background:var(--sun);color:var(--sun-ink);border-radius:6px;padding:1px 6px;font-size:.7rem;font-weight:800;letter-spacing:.04em}
+.plus-hero{background:var(--ink);color:var(--bg);border-radius:24px;padding:20px;display:flex;flex-direction:column;gap:10px}
+.plus-hero h1{color:var(--bg)}
+.perks{display:flex;flex-direction:column;gap:10px;margin:0;padding:0;list-style:none}
+.perks li{display:flex;gap:10px;align-items:flex-start}
+.perks li::before{content:"";flex:none;width:20px;height:20px;border-radius:6px;background:var(--sun);margin-top:2px}
+.price-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.price{border:1.5px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:2px;background:var(--surface)}
+.price b{font-family:var(--f-display);font-size:1.2rem}
+.steps{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:10px}
+.devid{font-family:var(--f-mono);font-size:1.5rem;font-weight:700;letter-spacing:.12em}
+.ok-msg{background:var(--ok-bg);color:var(--ok-fg);border-radius:14px;padding:12px 14px;font-size:.9rem;font-weight:700}
+.prof{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.prof:first-child{border-top:0}
+.prof .av{width:38px;height:38px;border-radius:12px;background:var(--accent-soft);display:grid;place-items:center;font-weight:800;flex:none}
+.prof.active .av{background:var(--accent);color:var(--accent-ink)}
+.mini-btn{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:7px 10px;font-weight:700;font-size:.82rem;cursor:pointer;color:var(--ink)}
+.cmp{width:100%;border-collapse:collapse;font-size:.9rem}
+.cmp th,.cmp td{padding:9px 6px;border-top:1px solid var(--line);text-align:left;vertical-align:top}
+.cmp thead th{border-top:0;font-family:var(--f-display);font-weight:600;font-size:.88rem;overflow-wrap:anywhere}
+.cmp td.win{background:var(--ok-bg);color:var(--ok-fg);font-weight:700}
+.fam{display:flex;flex-direction:column;gap:8px}
+.fam-row{display:flex;gap:10px;align-items:flex-start}
+.lock{font-size:.72rem;font-weight:800;color:var(--muted)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+
+</head>
+<body>
+<div class="wrap" id="app" aria-live="polite"></div>
+<div class="scanner" id="scanner" hidden>
+  <video id="sc-video" playsinline muted></video>
+  <div class="sc-top"><button class="sc-btn" id="sc-close">Закрыть</button><button class="sc-btn" id="sc-torch" aria-pressed="false" hidden>Фонарик</button></div>
+  <div class="sc-frame" id="sc-frame" aria-hidden="true"></div>
+  <div class="sc-bottom"><p id="sc-hint">Наведите камеру на штрих-код. Поиск начнётся сам.</p>
+    <div class="sc-row"><button class="sc-btn" id="sc-photo">Снять фото</button><button class="sc-btn" id="sc-type">Ввести цифры</button></div></div>
+</div>
+<input type="file" id="file-barcode" accept="image/*" capture="environment" class="vh" aria-label="Фото штрих-кода">
+<input type="file" id="file-label" accept="image/*" capture="environment" class="vh" aria-label="Фото состава">
+
+<script src="zxing.min.js"></script>
+<script>
+"use strict";
+/* ============ данные: противопоказания ============ */
+const CONDS = [
+  {g:"Аллергия и непереносимость", items:[
+    ["gluten","Глютен (целиакия)"],["lactose","Молоко и лактоза"],["eggs","Яйца"],["peanuts","Арахис"],
+    ["nuts","Орехи"],["soy","Соя"],["fish","Рыба"],["shellfish","Морепродукты"],["sesame","Кунжут"],
+    ["mustard","Горчица"],["celery","Сельдерей"]]},
+  {g:"Здоровье", items:[
+    ["diabetes","Диабет, меньше сахара"],["pressure","Давление, меньше соли"],["pregnancy","Беременность и кормление"],
+    ["kids","Продукт для ребёнка"],["asthma","Астма"],["gut","Чувствительный кишечник"],["pku","Фенилкетонурия"]]},
+  {g:"Питание", items:[["halal","Халяль"],["vegetarian","Вегетарианство"],["vegan","Веганство"]]}
+];
+const COND_NAME = Object.fromEntries(CONDS.flatMap(g=>g.items));
+
+/* ============ данные: пищевые добавки ============
+   [код, название, риск 0..3, пояснение, флаги, синонимы]
+   флаги: K краситель с предупреждением для детей, C детям лучше ограничить, B беременным осторожно,
+   A астма, P фенилкетонурия, G кишечник, H халяль под вопросом, V не вегетарианское, W не веганское,
+   M может быть животного происхождения, L лактоза, S может быть из сои, E яйцо */
+const T_SOUTH="Синтетический краситель. В ЕС продукты с ним маркируют предупреждением: «может влиять на активность и внимание у детей».";
+const T_SULF="Консервант из группы сульфитов. Может вызвать приступ у людей с астмой и чувствительностью к сульфитам.";
+const T_BENZ="Консервант. У людей с астмой и чувствительностью к аспирину бывают реакции. Вместе с витамином C может образовывать следы бензола.";
+const T_NITRITE="Фиксатор розового цвета в колбасах и копчёностях. Нитриты в переработанном мясе участвуют в образовании нитрозаминов, а ВОЗ относит переработанное мясо к канцерогенам.";
+const T_PHOS="Стабилизатор, удерживает воду в мясе и сыре. Избыток фосфатов нежелателен для почек, сосудов и костей.";
+const T_EMU="Эмульгатор. Источник жира бывает растительным или животным и на упаковке обычно не указан.";
+const T_STARCH="Модифицированный крахмал, загуститель. Считается безопасным.";
+const ADD = [
+ ["100","Куркумин",0,"Натуральный жёлтый краситель из куркумы.","",["куркумин"]],
+ ["101","Рибофлавин (витамин B2)",0,"Витамин, жёлтый краситель.","",["рибофлавин"]],
+ ["102","Тартразин",2,T_SOUTH+" У чувствительных людей возможны аллергические реакции.","KA",["тартразин"]],
+ ["104","Хинолиновый жёлтый",2,T_SOUTH,"K",["хинолинов"]],
+ ["110","Жёлтый «солнечный закат»",2,T_SOUTH,"K",["солнечный закат"]],
+ ["120","Кармин (кошениль)",1,"Красный краситель из насекомых. Изредка вызывает аллергию. Не вегетарианский, для халяль спорный.","VH",["кармин","кошенил"]],
+ ["122","Азорубин",2,T_SOUTH,"K",["азорубин","кармуазин"]],
+ ["123","Амарант (краситель)",3,"Синтетический краситель. Запрещён в США, в ЕС разрешён очень ограниченно.","K",[]],
+ ["124","Понсо 4R",2,T_SOUTH,"K",["понсо","пунцовый 4"]],
+ ["127","Эритрозин",2,"Синтетический краситель с йодом. В ЕС сильно ограничен, в США в 2025 году решено убрать его из продуктов.","K",["эритрозин"]],
+ ["129","Красный очаровательный",2,T_SOUTH,"K",["очаровательный","аллура"]],
+ ["131","Синий патентованный V",1,"Синтетический краситель, изредка аллергия.","",["патентованный"]],
+ ["132","Индигокармин",1,"Синтетический синий краситель.","",["индигокармин"]],
+ ["133","Синий блестящий FCF",1,"Синтетический синий краситель.","",["бриллиантовый синий","синий блестящий"]],
+ ["140","Хлорофилл",0,"Натуральный зелёный краситель.","",["хлорофилл"]],
+ ["141","Медные комплексы хлорофилла",0,"Зелёный краситель на основе хлорофилла.","",[]],
+ ["150a","Сахарный колер I",0,"Обычная жжёная карамель.","",[]],
+ ["150b","Сахарный колер II",1,"Карамельный краситель, полученный с сульфитами.","",[]],
+ ["150c","Сахарный колер III",1,"Аммиачный карамельный краситель. Может содержать примесь 4-MEI, в обычных количествах допустим.","",[]],
+ ["150d","Сахарный колер IV",1,"Аммиачно-сульфитный карамельный краситель, типичен для колы. Может содержать примесь 4-MEI.","",[]],
+ ["150","Сахарный колер",1,"Карамельный краситель, тип не указан.","",["сахарный колер"]],
+ ["151","Чёрный блестящий",2,"Синтетический краситель.","K",[]],
+ ["153","Растительный уголь",1,"Чёрный краситель.","",[]],
+ ["155","Коричневый HT",2,"Синтетический краситель.","K",[]],
+ ["160a","Каротины",0,"Натуральный оранжевый краситель, провитамин A.","",["каротин"]],
+ ["160b","Аннато",1,"Натуральный краситель, изредка аллергия.","",["аннато"]],
+ ["160c","Экстракт паприки",0,"Натуральный краситель.","",["экстракт паприки"]],
+ ["160d","Ликопин",0,"Красный пигмент томатов.","",["ликопин"]],
+ ["160e","Апокаротиналь",0,"Оранжевый краситель.","",[]],
+ ["161b","Лютеин",0,"Жёлтый пигмент растений.","",["лютеин"]],
+ ["162","Свекольный красный",0,"Краситель из свёклы.","",["свекольный красный"]],
+ ["163","Антоцианы",0,"Краситель из ягод и овощей.","",["антоциан"]],
+ ["170","Карбонат кальция",0,"Мел, источник кальция.","",["карбонат кальция"]],
+ ["171","Диоксид титана",3,"Белый краситель. В ЕС запрещён с 2022 года: EFSA не смогла исключить повреждение ДНК.","",["диоксид титана"]],
+ ["172","Оксиды железа",0,"Минеральные красители.","",["оксид железа","оксиды железа"]],
+ ["200","Сорбиновая кислота",0,"Консервант, хорошо изучен.","",["сорбиновая кислота"]],
+ ["202","Сорбат калия",1,"Консервант. В обычных количествах безопасен.","",["сорбат калия"]],
+ ["210","Бензойная кислота",2,T_BENZ,"A",["бензойная кислота"]],
+ ["211","Бензоат натрия",2,T_BENZ,"A",["бензоат натрия"]],
+ ["212","Бензоат калия",2,T_BENZ,"A",["бензоат калия"]],
+ ["213","Бензоат кальция",2,T_BENZ,"A",["бензоат кальция"]],
+ ["220","Диоксид серы",2,T_SULF,"A",["диоксид серы","сернистый ангидрид"]],
+ ["221","Сульфит натрия",2,T_SULF,"A",["сульфит натрия"]],
+ ["222","Гидросульфит натрия",2,T_SULF,"A",["гидросульфит натрия"]],
+ ["223","Пиросульфит натрия",2,T_SULF,"A",["пиросульфит натрия","метабисульфит натрия"]],
+ ["224","Пиросульфит калия",2,T_SULF,"A",["пиросульфит калия","метабисульфит калия"]],
+ ["225","Сульфит калия",2,T_SULF,"A",["сульфит калия"]],
+ ["226","Сульфит кальция",2,T_SULF,"A",[]],
+ ["227","Гидросульфит кальция",2,T_SULF,"A",[]],
+ ["228","Гидросульфит калия",2,T_SULF,"A",[]],
+ ["234","Низин",0,"Природный консервант из молочнокислых бактерий.","",["низин"]],
+ ["235","Натамицин",1,"Противогрибковый консервант для корки сыров и колбас.","",["натамицин"]],
+ ["239","Гексаметилентетрамин",2,"Консервант, выделяет формальдегид. Разрешён лишь для некоторых сыров.","",["гексаметилентетрамин","уротропин"]],
+ ["249","Нитрит калия",3,T_NITRITE,"BC",["нитрит калия"]],
+ ["250","Нитрит натрия",3,T_NITRITE,"BC",["нитрит натрия"]],
+ ["251","Нитрат натрия",2,"Консервант для мяса и сыров, в организме может превращаться в нитрит.","BC",["нитрат натрия"]],
+ ["252","Нитрат калия",2,"Консервант для мяса и сыров, в организме может превращаться в нитрит.","BC",["нитрат калия"]],
+ ["260","Уксусная кислота",0,"Обычный уксус.","",["уксусная кислота"]],
+ ["261","Ацетат калия",0,"Регулятор кислотности.","",["ацетат калия"]],
+ ["262","Ацетаты натрия",0,"Регулятор кислотности.","",["ацетат натрия","диацетат натрия"]],
+ ["270","Молочная кислота",0,"Кислота брожения. Обычно делается не из молока.","",["молочная кислота"]],
+ ["280","Пропионовая кислота",1,"Консервант для хлеба.","",["пропионовая кислота"]],
+ ["281","Пропионат натрия",1,"Консервант для хлеба.","",["пропионат натрия"]],
+ ["282","Пропионат кальция",1,"Консервант для хлеба.","",["пропионат кальция"]],
+ ["290","Углекислый газ",0,"Газ для газировки.","",["углекислый газ","диоксид углерода"]],
+ ["296","Яблочная кислота",0,"Природная кислота фруктов.","",["яблочная кислота"]],
+ ["300","Аскорбиновая кислота (витамин C)",0,"Витамин C, антиокислитель.","",["аскорбинов"]],
+ ["301","Аскорбат натрия",0,"Форма витамина C.","",["аскорбат натрия"]],
+ ["304","Аскорбилпальмитат",0,"Форма витамина C.","",["аскорбилпальмитат"]],
+ ["306","Токоферолы (витамин E)",0,"Витамин E, антиокислитель.","",["токоферол"]],
+ ["307","Альфа-токоферол",0,"Витамин E.","",[]],
+ ["310","Пропилгаллат",2,"Синтетический антиокислитель, возможна аллергия.","C",["пропилгаллат"]],
+ ["315","Эриторбовая кислота",0,"Антиокислитель, родственник витамина C.","",["эриторбовая"]],
+ ["316","Эриторбат натрия",0,"Антиокислитель, родственник витамина C.","",["эриторбат натрия","изоаскорбат натрия"]],
+ ["319","Третбутилгидрохинон (TBHQ)",2,"Синтетический антиокислитель с жёстким допустимым пределом.","",["бутилгидрохинон"]],
+ ["320","Бутилгидроксианизол (BHA)",3,"Синтетический антиокислитель. МАИР относит его к возможным канцерогенам (группа 2B).","BC",["бутилгидроксианизол"]],
+ ["321","Бутилгидрокситолуол (BHT)",2,"Синтетический антиокислитель, безопасность продолжают изучать.","C",["бутилгидрокситолуол","ионол"]],
+ ["322","Лецитины",0,"Эмульгатор, обычно из сои или подсолнечника. При аллергии на сою уточните источник.","S",["лецитин"]],
+ ["325","Лактат натрия",0,"Регулятор кислотности.","",["лактат натрия"]],
+ ["326","Лактат калия",0,"Регулятор кислотности.","",["лактат калия"]],
+ ["327","Лактат кальция",0,"Регулятор кислотности.","",["лактат кальция"]],
+ ["330","Лимонная кислота",0,"Природная кислота цитрусовых.","",["лимонная кислота"]],
+ ["331","Цитраты натрия",0,"Регулятор кислотности.","",["цитрат натрия","цитраты натрия"]],
+ ["332","Цитраты калия",0,"Регулятор кислотности.","",["цитрат калия","цитраты калия"]],
+ ["333","Цитраты кальция",0,"Регулятор кислотности.","",["цитрат кальция","цитраты кальция"]],
+ ["334","Винная кислота",0,"Природная кислота винограда.","",["винная кислота"]],
+ ["338","Ортофосфорная кислота",2,"Подкислитель, типичен для колы. При частом употреблении разрушает эмаль зубов, избыток фосфора нежелателен для костей и почек.","",["ортофосфорн","фосфорная кислота"]],
+ ["339","Фосфаты натрия",1,"Избыток фосфатов нежелателен при болезнях почек.","",["фосфат натрия","фосфаты натрия"]],
+ ["340","Фосфаты калия",1,"Избыток фосфатов нежелателен при болезнях почек.","",["фосфат калия","фосфаты калия"]],
+ ["341","Фосфаты кальция",1,"Разрыхлитель, источник кальция.","",["фосфат кальция","фосфаты кальция"]],
+ ["401","Альгинат натрия",0,"Загуститель из водорослей.","",["альгинат"]],
+ ["406","Агар",0,"Загуститель из водорослей.","",["агар"]],
+ ["407","Каррагинан",2,"Загуститель из водорослей. Есть данные о раздражении кишечника, EFSA просила пересмотреть допустимую дозу.","G",["каррагинан","карраген"]],
+ ["407a","Переработанная эухеума",2,"Загуститель из водорослей, близок к каррагинану.","G",[]],
+ ["410","Камедь рожкового дерева",0,"Природный загуститель.","",["рожкового дерева"]],
+ ["412","Гуаровая камедь",0,"Природный загуститель.","",["гуаров"]],
+ ["414","Гуммиарабик",0,"Природная камедь акации.","",["гуммиарабик","аравийская камедь"]],
+ ["415","Ксантановая камедь",0,"Загуститель.","",["ксантан"]],
+ ["418","Геллановая камедь",0,"Загуститель.","",["геллан"]],
+ ["420","Сорбит",1,"Подсластитель из группы полиолов. В больших количествах слабит.","G",["сорбит"]],
+ ["421","Маннит",1,"Полиол, в больших количествах слабит.","G",["маннит"]],
+ ["422","Глицерин",0,"Удерживает влагу.","",["глицерин"]],
+ ["440","Пектины",0,"Природный загуститель из фруктов.","",["пектин"]],
+ ["441","Желатин",0,"Белок из костей и кожи животных. Не вегетарианский, для халяль важен источник.","VH",["желатин"]],
+ ["450","Дифосфаты",2,T_PHOS,"",["дифосфат","пирофосфат"]],
+ ["451","Трифосфаты",2,T_PHOS,"",["трифосфат"]],
+ ["452","Полифосфаты",2,T_PHOS,"",["полифосфат"]],
+ ["460","Целлюлоза",0,"Растительная клетчатка.","",["микрокристаллическая целлюлоза"]],
+ ["461","Метилцеллюлоза",0,"Загуститель из целлюлозы.","",["метилцеллюлоз"]],
+ ["464","Гидроксипропилметилцеллюлоза",0,"Загуститель из целлюлозы.","",["гидроксипропилметилцеллюлоз"]],
+ ["466","Карбоксиметилцеллюлоза",1,"Загуститель. Исследования связывают его с изменениями кишечной микрофлоры.","G",["карбоксиметилцеллюлоз"]],
+ ["471","Моно- и диглицериды жирных кислот",1,T_EMU,"M",["моно- и диглицерид","моно и диглицерид","моноглицерид"]],
+ ["472a","Эфиры глицеридов и уксусной кислоты",1,T_EMU,"M",[]],
+ ["472b","Эфиры глицеридов и молочной кислоты",1,T_EMU,"M",[]],
+ ["472c","Эфиры глицеридов и лимонной кислоты",1,T_EMU,"M",[]],
+ ["472e","Эфиры глицеридов и диацетилвинной кислоты",1,T_EMU,"M",[]],
+ ["472","Эфиры моно- и диглицеридов",1,T_EMU,"M",[]],
+ ["475","Эфиры полиглицерина",1,T_EMU,"M",[]],
+ ["476","Полиглицерин-полирицинолеат",1,"Эмульгатор в шоколаде, позволяет экономить какао-масло.","",["полирицинолеат"]],
+ ["481","Стеароиллактилат натрия",1,T_EMU,"M",["стеароиллактилат"]],
+ ["491","Сорбитан моностеарат",1,T_EMU,"M",["сорбитан"]],
+ ["500","Карбонаты натрия (сода)",0,"Пищевая сода, разрыхлитель.","",["гидрокарбонат натрия","пищевая сода"]],
+ ["501","Карбонаты калия",0,"Разрыхлитель.","",["карбонат калия"]],
+ ["503","Карбонаты аммония",0,"Разрыхлитель, при выпечке улетучивается.","",["карбонат аммония","гидрокарбонат аммония"]],
+ ["504","Карбонаты магния",0,"Регулятор кислотности.","",["карбонат магния"]],
+ ["508","Хлорид калия",0,"Заменитель соли.","",["хлорид калия"]],
+ ["509","Хлорид кальция",0,"Уплотнитель.","",["хлорид кальция"]],
+ ["516","Сульфат кальция",0,"Уплотнитель, используется для тофу.","",["сульфат кальция"]],
+ ["524","Гидроксид натрия",0,"Регулятор кислотности.","",["гидроксид натрия"]],
+ ["542","Костный фосфат",0,"Фосфат из костей животных.","VH",["костный фосфат"]],
+ ["551","Диоксид кремния",1,"Не даёт слёживаться. EFSA продолжает изучать наночастицы.","",["диоксид кремния"]],
+ ["554","Алюмосиликат натрия",2,"Не даёт слёживаться, содержит алюминий.","",["алюмосиликат натрия"]],
+ ["556","Алюмосиликат кальция",2,"Не даёт слёживаться, содержит алюминий.","",["алюмосиликат кальция"]],
+ ["559","Алюмосиликат калия",2,"Не даёт слёживаться, содержит алюминий.","",[]],
+ ["570","Жирные кислоты",1,"Могут быть животного происхождения.","M",[]],
+ ["575","Глюконо-дельта-лактон",0,"Мягкий подкислитель.","",["глюконо-дельта-лактон","глюконолактон"]],
+ ["621","Глутамат натрия",1,"Усилитель вкуса. В обычных количествах безопасен, но добавляет натрий и маскирует бедный вкус. Часто признак сильно переработанного продукта.","C",["глутамат натрия","глутамат"]],
+ ["627","Гуанилат натрия",1,"Усилитель вкуса, нежелателен при подагре.","",["гуанилат"]],
+ ["631","Инозинат натрия",1,"Усилитель вкуса, нежелателен при подагре. Иногда делается из мяса или рыбы.","M",["инозинат"]],
+ ["635","Рибонуклеотиды натрия",1,"Усилитель вкуса, нежелателен при подагре.","",["рибонуклеотид"]],
+ ["900","Полидиметилсилоксан",1,"Пеногаситель.","",["полидиметилсилоксан","диметилполисилоксан"]],
+ ["901","Пчелиный воск",0,"Глазирователь. Не веганский.","W",["пчелиный воск"]],
+ ["903","Карнаубский воск",0,"Растительный глазирователь.","",["карнаубск"]],
+ ["904","Шеллак",0,"Глазирователь из выделений насекомых. Не веганский.","W",["шеллак"]],
+ ["920","L-цистеин",1,"Улучшитель муки. Бывает получен из перьев или волос животных.","M",["цистеин"]],
+ ["924","Бромат калия",3,"Улучшитель муки. Запрещён в ЕС и многих странах как возможный канцероген.","B",["бромат калия"]],
+ ["941","Азот",0,"Защитный газ в упаковке.","",[]],
+ ["942","Закись азота",0,"Газ для взбитых сливок.","",["закись азота"]],
+ ["950","Ацесульфам калия",2,"Подсластитель без калорий. В пределах нормы допустим, детям и беременным лучше ограничивать.","C",["ацесульфам"]],
+ ["951","Аспартам",2,"Подсластитель. Опасен при фенилкетонурии. В 2023 году МАИР отнёс его к возможным канцерогенам (2B), допустимая норма при этом не изменилась.","PC",["аспартам"]],
+ ["952","Цикламат",2,"Подсластитель, запрещён в США. Беременным и детям лучше избегать.","BC",["цикламат"]],
+ ["953","Изомальт",1,"Полиол, в больших количествах слабит.","G",["изомальт"]],
+ ["954","Сахарин",2,"Подсластитель. Беременным и детям лучше ограничить.","BC",["сахарин"]],
+ ["955","Сукралоза",2,"Подсластитель. Исследуют влияние на микрофлору и продукты её распада при нагреве.","C",["сукралоз"]],
+ ["960","Стевиол-гликозиды",0,"Подсластитель из стевии.","",["стевиол","стевия","стевии"]],
+ ["961","Неотам",1,"Подсластитель.","C",["неотам"]],
+ ["962","Соль аспартама и ацесульфама",2,"Подсластитель, содержит аспартам. Опасен при фенилкетонурии.","PC",[]],
+ ["965","Мальтит",1,"Полиол. Немного повышает сахар крови, в больших количествах слабит.","G",["мальтит"]],
+ ["966","Лактит",1,"Полиол из лактозы, слабит.","GLW",["лактит"]],
+ ["967","Ксилит",0,"Полиол, полезен для зубов. В больших количествах слабит.","G",["ксилит"]],
+ ["968","Эритрит",1,"Подсластитель без калорий. Исследование 2023 года связало высокий уровень эритрита в крови с риском тромбов, данных пока мало.","G",["эритрит"]],
+ ["1105","Лизоцим",0,"Фермент из яичного белка. Аллерген: яйцо.","E",["лизоцим"]],
+ ["1400","Модифицированный крахмал",0,T_STARCH,"",["модифицированный крахмал","крахмал модифицированный"]],
+ ["1520","Пропиленгликоль",1,"Растворитель для ароматизаторов.","",["пропиленгликоль"]]
+];
+["1404","1410","1412","1413","1414","1420","1422","1440","1442","1450","1451"].forEach(c=>ADD.push([c,"Модифицированный крахмал",0,T_STARCH,"",[]]));
+const ADD_BY = {}; ADD.forEach(a=>{ADD_BY[a[0]]=a});
+
+/* ============ ключевые слова ============ */
+const NL = "(?<![\\p{L}])"; // начало слова (работает и для кириллицы)
+const rx = (arr)=>new RegExp(arr.map(s=>NL+s).join("|"),"iu");
+const KW = {
+  gluten: rx(["пшениц","пшеничн","рож(ь|ан|ь)","ячмен","ячнев","ов[её]с","овсян","полб","спельт","глютен","клейковин","солод","манн(ая|ой|ую|\\b)","кус-?кус","булгур","сейтан","wheat","barley","rye","oat","gluten","malt","spelt"]),
+  lactose:rx(["молок","молоч(?!н\\p{L}* кислот)","сливк","сливочн","сыворот","лактоз","казеин","казеинат","сыр(?!ь)","творо","кефир","йогурт","сметан","ряженк","пахт","milk","lactose","whey","casein","cream","butter","cheese"]),
+  eggs:   rx(["яйц","яичн","меланж","egg"]),
+  peanuts:rx(["арахис","peanut"]),
+  nuts:   rx(["(?<!мускатн\\p{L}{0,3}\\s)орех","фундук","миндал","кешью","фисташ","пекан","макадами","бразильск\\p{L}* орех","hazelnut","almond","cashew","pistachio","walnut","pecan"]),
+  soy:    rx(["со(я|и|ю|ей)(?![\\p{L}])","соев","тофу","soy","soja"]),
+  fish:   rx(["рыб","лосос","сёмг","семг","тунец","тунц","треск","минта","анчоус","сардин","скумбри","сельд","горбуш","fish","salmon","tuna","anchov"]),
+  shellfish:rx(["кревет","краб","мид(ия|ии|ий)","кальмар","устриц","омар","лангуст","гребеш","shrimp","prawn","crab","mussel","squid"]),
+  sesame: rx(["кунжут","тахин","sesame"]),
+  mustard:rx(["горчиц","горчичн","mustard"]),
+  celery: rx(["сельдере","celery"]),
+  sugar:  rx(["сахар(?!ин|озамен|н\\p{L}* колер)","сахароз","глюкоз","фруктоз","декстроз","мальтодекстрин","патока","сироп","инвертн","м[её]д(?![\\p{L}])","sugar","syrup","dextrose","fructose","glucose"]),
+  palm:   rx(["пальмов","пальмоядр","palm"]),
+  trans:  rx(["гидрогениз","маргарин","заменител\\p{L}* молочного жира","кулинарн\\p{L}* жир","hydrogenat"]),
+  salt:   rx(["сол(ь|и)(?![\\p{L}])","поварен","salt"]),
+  alcohol:rx(["спирт","алкогол","вин(о|а)(?![\\p{L}])","коньяк","ром(?![\\p{L}])","ликёр","ликер","пиво","водк","бренди","виски","alcohol","rum","wine"]),
+  caffeine:rx(["коф(е|еин)","гуаран","матэ","мате(?![\\p{L}])","энергетическ","caffeine","coffee","guarana"]),
+  pork:   rx(["свин","сало(?![\\p{L}])","шпик","бекон","pork","lard","bacon"]),
+  ham:    rx(["ветчин","ham(?![\\p{L}])"]),
+  meat:   rx(["мяс","говя","свин","курин","кура(?![\\p{L}])","курица","куриц","индей","баран","конин","жылкы","казы","утин","утка","птиц","фарш","колбас","сосис","бекон","сало(?![\\p{L}])","шпик","мясн\\p{L}* бульон","животн\\p{L}* жир","говяжий жир","бараний жир","meat","beef","chicken","pork","lard","bacon"]),
+  honey:  rx(["м[её]д(?![\\p{L}])","honey","прополис","маточн\\p{L}* молоч"]),
+  licorice:rx(["солодк","лакриц"]),
+  quinine:rx(["хинин"]),
+  wholegrain: rx(["цельнозерн","цельной муки","обойн","цельн\\p{L}* овсян","whole ?grain"]),
+  inulin: rx(["инулин","фруктоолигосахарид"])
+};
+
+/* ============ хранилище ============ */
+const KEY="sostavok.v1";
+let store={conds:[],onboarded:false,products:{},history:[]};
+try{const s=JSON.parse(localStorage.getItem(KEY)||"null"); if(s&&typeof s==="object") store=Object.assign(store,s);}catch(e){}
+if(!Array.isArray(store.profiles)||!store.profiles.length) store.profiles=[{id:"me",name:"Я",conds:(store.conds||[]).slice()}];
+if(!store.active||!store.profiles.some(x=>x.id===store.active)) store.active=store.profiles[0].id;
+function curProfile(){return store.profiles.find(x=>x.id===store.active)||store.profiles[0];}
+store.conds=curProfile().conds.slice();
+function save(){try{const cp=curProfile(); if(cp) cp.conds=store.conds.slice(); localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}}
+function switchProfile(id){save(); store.active=id; store.conds=curProfile().conds.slice(); save();}
+
+/* ============ подписка СоставОК Плюс ============
+   Код активации: base64url("S1|ID|ГГГГ-ММ-ДД") + "." + подпись ECDSA P-256.
+   Подписывает только владелец своим секретным ключом (страница owner.html).
+   Сайт проверяет подпись открытым ключом из public-key.txt, поэтому подделать код без секретного ключа нельзя. */
+const b64u={
+  enc:buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""),
+  dec:str=>{let t=String(str).replace(/-/g,"+").replace(/_/g,"/");while(t.length%4)t+="=";return Uint8Array.from(atob(t),c=>c.charCodeAt(0));}
+};
+const ID_ABC="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+function deviceId(){
+  if(!store.devId){const a=new Uint8Array(8);crypto.getRandomValues(a);store.devId=[...a].map(x=>ID_ABC[x%32]).join("");save();}
+  return store.devId;
+}
+const fmtId=id=>id.slice(0,4)+"-"+id.slice(4);
+let PUB=null, CFG={price_month:990,price_half_year:4990,kaspi_phone:"",kaspi_link:"",whatsapp:"",free_history:10,trial_days:3,free_checks:10,payment_api:""};
+let prem={ok:false,until:null,trial:false};
+const todayStr=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");};
+const ruDate=s=>s?s.split("-").reverse().join("."):"";
+async function verifyToken(tok,pub){
+  const m=String(tok||"").trim().match(/(?:k=)?([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)\s*$/); if(!m) return null;
+  const key=await crypto.subtle.importKey("spki",b64u.dec(pub),{name:"ECDSA",namedCurve:"P-256"},false,["verify"]);
+  const ok=await crypto.subtle.verify({name:"ECDSA",hash:"SHA-256"},key,b64u.dec(m[2]),b64u.dec(m[1]));
+  if(!ok) return null;
+  const [v,id,until]=new TextDecoder().decode(b64u.dec(m[1])).split("|");
+  return v==="S1"&&id&&/^\d{4}-\d{2}-\d{2}$/.test(until)?{id,until,token:m[1]+"."+m[2]}:null;
+}
+async function loadRemote(){
+  try{const r=await fetch("config.json",{cache:"no-store"}); if(r.ok) Object.assign(CFG,await r.json());}catch(e){}
+  try{const r=await fetch("public-key.txt",{cache:"no-store"}); if(r.ok){const t=(await r.text()).trim(); if(/^[A-Za-z0-9_-]{80,}$/.test(t)){PUB=t; store.pub=t; save();}}}catch(e){}
+  if(!PUB&&store.pub) PUB=store.pub;
+}
+async function checkPremium(){
+  prem={ok:false,until:null,trial:false};
+  const today=todayStr();
+  if(store.token&&PUB&&window.crypto&&crypto.subtle){
+    try{const v=await verifyToken(store.token,PUB); if(v&&v.id===deviceId()&&v.until>=today) prem={ok:true,until:v.until,trial:false};}catch(e){}
+  }
+  if(!prem.ok&&store.trialUntil&&store.trialUntil>=today) prem={ok:true,until:store.trialUntil,trial:true};
+}
+async function activate(raw){
+  if(!PUB) return "Оплата ещё не настроена: на сайте нет открытого ключа.";
+  let v=null; try{v=await verifyToken(raw,PUB);}catch(e){}
+  if(!v) return "Код не подошёл. Скопируйте его целиком, без пробелов в середине.";
+  if(v.id!==deviceId()) return `Этот код выписан для телефона ${fmtId(v.id)}, а у вас ${fmtId(deviceId())}. Напишите владельцу, чтобы выдал код на ваш ID.`;
+  if(v.until<todayStr()) return `Срок этого кода закончился ${ruDate(v.until)}.`;
+  store.token=v.token; save(); await checkPremium(); return null;
+}
+
+/* ============ примеры (не реальные товары) ============ */
+const EXAMPLES=[
+ {id:"ex-cola",example:true,name:"Пример: кола",ingredients:"Вода, сахар, диоксид углерода, краситель сахарный колер IV (Е150d), регулятор кислотности ортофосфорная кислота (Е338), натуральные ароматизаторы, кофеин.",nutr:{sugars:10.6,salt:0,fat:0,satfat:0}},
+ {id:"ex-kolbasa",example:true,name:"Пример: варёная колбаса",ingredients:"Свинина, вода, говядина, молоко сухое обезжиренное, соль, стабилизаторы (Е450, Е451), усилитель вкуса и аромата глутамат натрия (Е621), антиокислитель (Е316), фиксатор окраски нитрит натрия (Е250), загуститель каррагинан (Е407), краситель кармин (Е120).",nutr:{fat:22,satfat:8,salt:2.0,sugars:0.5,protein:12}},
+ {id:"ex-marmelad",example:true,name:"Пример: жевательный мармелад",ingredients:"Глюкозный сироп, сахар, желатин, регулятор кислотности лимонная кислота (Е330), ароматизаторы, красители: тартразин (Е102), понсо 4R (Е124), синий блестящий (Е133), глазирователь карнаубский воск (Е903).",nutr:{sugars:47,fat:0.2,satfat:0.1,salt:0.07,protein:6}},
+ {id:"ex-grechka",example:true,name:"Пример: гречка ядрица",ingredients:"Крупа гречневая ядрица.",nutr:{sugars:1.1,fat:3.3,satfat:0.7,salt:0.01,protein:12.6,fiber:10}}
+];
+
+/* ============ штрих-код ============ */
+function checkDigitOk(code){
+  if(!/^\d+$/.test(code)) return false;
+  if(code.length!==13&&code.length!==8&&code.length!==12) return false;
+  const d=code.split("").map(Number), last=d.pop(); let sum=0;
+  const n=d.length; for(let i=0;i<n;i++){ const fromRight=n-i; sum+=d[i]*(fromRight%2===1?3:1); }
+  return (10-sum%10)%10===last;
+}
+const PREFIX=[[0,19,"США и Канада"],[30,39,"США"],[60,139,"США и Канада"],[200,299,"внутренний код магазина"],[300,379,"Франция"],[380,380,"Болгария"],[383,383,"Словения"],[385,385,"Хорватия"],[400,440,"Германия"],[450,459,"Япония"],[460,469,"Россия"],[470,470,"Кыргызстан"],[471,471,"Тайвань"],[474,474,"Эстония"],[475,475,"Латвия"],[476,476,"Азербайджан"],[477,477,"Литва"],[478,478,"Узбекистан"],[479,479,"Шри-Ланка"],[480,480,"Филиппины"],[481,481,"Беларусь"],[482,482,"Украина"],[483,483,"Туркменистан"],[484,484,"Молдова"],[485,485,"Армения"],[486,486,"Грузия"],[487,487,"Казахстан"],[488,488,"Таджикистан"],[489,489,"Гонконг"],[490,499,"Япония"],[500,509,"Великобритания"],[520,521,"Греция"],[540,549,"Бельгия и Люксембург"],[560,560,"Португалия"],[570,579,"Дания"],[590,590,"Польша"],[594,594,"Румыния"],[599,599,"Венгрия"],[600,601,"ЮАР"],[640,649,"Финляндия"],[690,699,"Китай"],[700,709,"Норвегия"],[729,729,"Израиль"],[730,739,"Швеция"],[750,750,"Мексика"],[760,769,"Швейцария"],[779,779,"Аргентина"],[789,790,"Бразилия"],[800,839,"Италия"],[840,849,"Испания"],[858,858,"Словакия"],[859,859,"Чехия"],[860,860,"Сербия"],[865,865,"Монголия"],[868,869,"Турция"],[870,879,"Нидерланды"],[880,880,"Южная Корея"],[885,885,"Таиланд"],[888,888,"Сингапур"],[890,890,"Индия"],[893,893,"Вьетнам"],[899,899,"Индонезия"],[900,919,"Австрия"],[930,939,"Австралия"],[940,949,"Новая Зеландия"],[955,955,"Малайзия"]];
+function countryOf(code){
+  if(code.length!==13) return null; const p=+code.slice(0,3);
+  const f=PREFIX.find(r=>p>=r[0]&&p<=r[1]); return f?f[2]:null;
+}
+function normCode(raw){
+  let c=String(raw||"").replace(/\D/g,"");
+  if(c.length===12) c="0"+c; // UPC-A → EAN-13
+  return c;
+}
+
+function loadImg(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file);const im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error("img"));im.src=u;});}
+async function decodeBarcode(file){
+  const img=await loadImg(file);
+  if("BarcodeDetector" in window){
+    try{const bd=new BarcodeDetector({formats:["ean_13","ean_8","upc_a","upc_e"]});const r=await bd.detect(img);if(r&&r.length) return r[0].rawValue;}catch(e){}
+  }
+  if(!window.ZXing) return null;
+  const Z=window.ZXing, hints=new Map();
+  hints.set(Z.DecodeHintType.POSSIBLE_FORMATS,[Z.BarcodeFormat.EAN_13,Z.BarcodeFormat.EAN_8,Z.BarcodeFormat.UPC_A,Z.BarcodeFormat.UPC_E]);
+  hints.set(Z.DecodeHintType.TRY_HARDER,true);
+  const reader=new Z.MultiFormatReader(); reader.setHints(hints);
+  const W=img.naturalWidth,H=img.naturalHeight;
+  for(const side of [1200,800,1700]){
+    for(const rot of [0,90]){
+      const k=Math.min(1,side/Math.max(W,H)); const w=Math.round(W*k),h=Math.round(H*k);
+      const cv=document.createElement("canvas"); const ctx=cv.getContext("2d");
+      if(rot){cv.width=h;cv.height=w;ctx.translate(h,0);ctx.rotate(Math.PI/2);} else {cv.width=w;cv.height=h;}
+      ctx.drawImage(img,0,0,w,h);
+      for(const Bin of [Z.HybridBinarizer,Z.GlobalHistogramBinarizer]){
+        try{const src=new Z.HTMLCanvasElementLuminanceSource(cv);const r=reader.decode(new Z.BinaryBitmap(new Bin(src)));if(r) return r.getText();}catch(e){}
+      }
+      await new Promise(r=>setTimeout(r,0));
+    }
+  }
+  return null;
+}
+async function shrink(file,max){
+  const img=await loadImg(file); const k=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));
+  const cv=document.createElement("canvas"); cv.width=Math.round(img.naturalWidth*k); cv.height=Math.round(img.naturalHeight*k);
+  cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
+  return await new Promise(r=>cv.toBlob(r,"image/jpeg",0.86));
+}
+
+/* ============ распознавание текста на фото (Tesseract, на телефоне) ============ */
+function loadScript(src){return new Promise((res,rej)=>{const el=document.createElement("script");el.src=src;el.onload=res;el.onerror=()=>rej(new Error("load"));document.head.appendChild(el);});}
+async function ocrImage(file,onProg){
+  if(!window.Tesseract) await loadScript("https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js");
+  const blob=await shrink(file,2000);
+  const w=await Tesseract.createWorker(["rus","eng"],1,{logger:m=>{if(m.status==="recognizing text"&&onProg) onProg(m.progress);}});
+  try{const {data}=await w.recognize(blob);return data.text||"";} finally{w.terminate();}
+}
+function extractIngredients(txt){
+  let t=txt.replace(/\r/g,"").replace(/-\n(?=\p{Ll})/gu,"").replace(/\s*\n\s*/g," ").replace(/\s{2,}/g," ").trim();
+  const i=t.search(/с\s?о\s?с\s?т\s?а\s?в|ingredients|құрамы/i);
+  if(i>=0) t=t.slice(i);
+  const end=t.slice(10).search(/пищевая ценность|энергетическая ценность|пищевая и энергетическая|хранить|срок годности|условия хранения|изготовитель|масса нетто|nutrition/i);
+  if(end>=0) t=t.slice(0,end+10);
+  return t.replace(/^(состав|ingredients|құрамы)\s*[:.]?\s*/i,"").trim();
+}
+
+/* ============ мировая база Open Food Facts ============ */
+const OFF_FIELDS="code,product_name,product_name_ru,product_name_kk,brands,ingredients_text,ingredients_text_ru,ingredients_text_kk,additives_tags,allergens_tags,traces_tags,nutriments,image_front_small_url,nova_group";
+async function offFetch(code){
+  const ctl=new AbortController(); const t=setTimeout(()=>ctl.abort(),12000);
+  try{
+    const r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=${OFF_FIELDS}`,{signal:ctl.signal});
+    if(r.status===404) return {status:0};
+    if(!r.ok) throw new Error("http "+r.status);
+    return await r.json();
+  } finally{clearTimeout(t);}
+}
+function fromOff(code,j){
+  const p=j.product||{}, n=p.nutriments||{};
+  const num=v=>typeof v==="number"&&isFinite(v)?v:(typeof v==="string"&&v.trim()!==""&&isFinite(+v)?+v:null);
+  const nm=(p.product_name_ru||p.product_name||p.product_name_kk||"").trim();
+  const br=(p.brands||"").split(",")[0].trim();
+  const adds=(p.additives_tags||[]).map(t=>{const m=String(t).match(/^en:e(\d{3,4}[a-f]?)/i);return m?m[1].toLowerCase():null}).filter(Boolean);
+  const img=typeof p.image_front_small_url==="string"&&p.image_front_small_url.startsWith("https://")?p.image_front_small_url:null;
+  return {id:code,code,name:(nm||"Без названия")+(br&&!nm.toLowerCase().includes(br.toLowerCase())?" · "+br:""),
+    ingredients:(p.ingredients_text_ru||p.ingredients_text||p.ingredients_text_kk||"").trim(),
+    offAdds:adds,offAllergens:p.allergens_tags||[],offTraces:p.traces_tags||[],nova:num(p.nova_group),img,
+    nutr:{sugars:num(n.sugars_100g),salt:num(n.salt_100g),fat:num(n.fat_100g),satfat:num(n["saturated-fat_100g"]),protein:num(n.proteins_100g),fiber:num(n.fiber_100g)},
+    source:"Open Food Facts",savedAt:Date.now()};
+}
+const OFF_ALLERGEN={gluten:["en:gluten"],lactose:["en:milk"],eggs:["en:eggs"],peanuts:["en:peanuts"],nuts:["en:nuts"],soy:["en:soybeans"],fish:["en:fish"],shellfish:["en:crustaceans","en:molluscs"],sesame:["en:sesame-seeds"],mustard:["en:mustard"],celery:["en:celery"]};
+
+/* ============ анализ ============ */
+const RISK_TXT=["Безопасна","Допустима","Ограничить","Избегать"];
+function findAdditives(text){
+  const found=new Map();
+  const t=text;
+  const re=/(?<![\p{L}\d])[EЕeе]\s?[-‑]?\s?(\d{3,4})\s?([a-fа-е])?(?![\d])/giu;
+  let m; const cyr={"а":"a","б":"b","с":"c","д":"d","е":"e"};
+  while((m=re.exec(t))){
+    let num=m[1], sfx=(m[2]||"").toLowerCase(); sfx=cyr[sfx]||sfx;
+    let a=ADD_BY[num+sfx]||ADD_BY[num];
+    if(!a && num.length===4 && num.startsWith("14")) a=ADD_BY["1400"];
+    const code=a? a[0] : num+sfx;
+    if(!found.has(code)) found.set(code, a? {code:a[0],name:a[1],risk:a[2],note:a[3],flags:a[4]} : {code,name:"Нет в справочнике",risk:1,note:"Этой добавки пока нет в справочнике приложения.",flags:"",unknown:true});
+  }
+  const low=text.toLowerCase().replace(/ё/g,"е");
+  for(const a of ADD){
+    if(found.has(a[0])) continue;
+    if([...found.values()].some(f=>f.name===a[1])) continue;
+    for(const al of a[5]){ if(low.includes(al.replace(/ё/g,"е"))){ found.set(a[0],{code:a[0],name:a[1],risk:a[2],note:a[3],flags:a[4]}); break; } }
+  }
+  // убрать общий "Сахарный колер", если найден конкретный тип
+  if(found.has("150") && ["150a","150b","150c","150d"].some(k=>found.has(k))) found.delete("150");
+  if(found.has("472") && ["472a","472b","472c","472e"].some(k=>found.has(k))) found.delete("472");
+  return [...found.values()].sort((x,y)=>y.risk-x.risk);
+}
+function splitTraces(text){
+  const m=text.search(/может содержать|возможно содержание|возможны следы|следы\s|содержит следы|may contain|traces/i);
+  if(m<0) return [text,""];
+  return [text.slice(0,m), text.slice(m)];
+}
+function cleanNeg(text){
+  return text.replace(/(?<![\p{L}])без\s+[\p{L}-]+/giu," ").replace(/не содержит[^.;]*/giu," ");
+}
+function firstIngredients(text,n){
+  const t=text.replace(/^[^:]{0,30}:/,"");
+  return t.split(/[,;]/).slice(0,n).join(",");
+}
+function countIngredients(text){
+  const t=text.replace(/\([^)]*\)/g,"").replace(/^[^:]{0,30}:/,"");
+  return t.split(/[,;]/).map(s=>s.trim()).filter(s=>s.length>1).length;
+}
+const nOk=v=>typeof v==="number"&&isFinite(v);
+
+function analyze(p,conds){
+  const raw=(p.ingredients||"").trim();
+  const [mainRaw,traces]=splitTraces(raw);
+  const main=cleanNeg(mainRaw), tr=cleanNeg(traces);
+  const N=p.nutr||{};
+  const adds=findAdditives(mainRaw+((p.offAdds&&p.offAdds.length)?" "+p.offAdds.map(c=>"E"+c).join(" "):""));
+  const factors=[]; let score=100;
+  const addF=(pts,text)=>{factors.push({pts,text});score+=pts;};
+
+  // добавки
+  const byRisk=[0,0,0,0]; adds.forEach(a=>byRisk[a.risk]++);
+  if(byRisk[3]) addF(-25*byRisk[3], `${plural(byRisk[3],"добавка","добавки","добавок")} из группы «избегать»`);
+  if(byRisk[2]) addF(-10*byRisk[2], `${plural(byRisk[2],"добавка","добавки","добавок")}, которые лучше ограничить`);
+  if(byRisk[1]) addF(-3*byRisk[1], `${plural(byRisk[1],"добавка","добавки","добавок")} с небольшими оговорками`);
+  if(adds.length>=6) addF(-5,"Очень много добавок: признак сильно переработанного продукта");
+
+  // сахар, жиры
+  const sugarFirst=KW.sugar.test(firstIngredients(main,2));
+  const hasSugar=KW.sugar.test(main);
+  if(sugarFirst) addF(-15,"Сахар или сироп среди первых ингредиентов");
+  else if(hasSugar && !nOk(N.sugars)) addF(-5,"Есть добавленный сахар или сироп");
+  if(KW.trans.test(main)) addF(-20,"Гидрогенизированные жиры или заменитель молочного жира (возможны трансжиры)");
+  else if(KW.palm.test(main)) addF(-8,"Пальмовое масло");
+
+  // пищевая ценность (пороги «светофора» FSA на 100 г)
+  const drink=/^\s*(состав\s*:?\s*)?(вода|water)/i.test(mainRaw)||/напиток|лимонад|кола|сок(?![\p{L}])|нектар|газированн/iu.test(p.name||"");
+  if(nOk(N.sugars)){
+    if(drink){ if(N.sugars>11.25) addF(-25,`Очень сладкий напиток: ${fmt(N.sugars)} г сахара на 100 мл`); else if(N.sugars>5) addF(-18,`Сладкий напиток: ${fmt(N.sugars)} г сахара на 100 мл, это около ${Math.round(N.sugars*3.3)} г в банке 330 мл`); else if(N.sugars>2.5) addF(-8,`Немного сахара: ${fmt(N.sugars)} г на 100 мл`); }
+    else { if(N.sugars>22.5) addF(-20,`Много сахара: ${fmt(N.sugars)} г на 100 г`); else if(N.sugars>5) addF(-8,`Средне сахара: ${fmt(N.sugars)} г на 100 г`); }
+  }
+  if(nOk(N.salt)){ if(N.salt>1.5) addF(-15,`Много соли: ${fmt(N.salt)} г на 100 г`); else if(N.salt>0.3) addF(-4,`Средне соли: ${fmt(N.salt)} г на 100 г`); }
+  if(nOk(N.satfat)){ if(N.satfat>5) addF(-12,`Много насыщенных жиров: ${fmt(N.satfat)} г на 100 г`); else if(N.satfat>1.5) addF(-4,`Средне насыщенных жиров: ${fmt(N.satfat)} г`); }
+  else if(nOk(N.fat) && N.fat>17.5) addF(-8,`Много жира: ${fmt(N.fat)} г на 100 г`);
+  if(nOk(N.fiber)&&N.fiber>=3) addF(+5,`Есть клетчатка: ${fmt(N.fiber)} г на 100 г`);
+  if(nOk(N.protein)&&N.protein>=10) addF(+5,`Много белка: ${fmt(N.protein)} г на 100 г`);
+  if(KW.wholegrain.test(main)) addF(+5,"Цельнозерновое сырьё");
+  if(p.nova===4) addF(-10,"Ультрапереработанный продукт (группа 4 по шкале NOVA)");
+  else if(p.nova===1) addF(+5,"Необработанный или минимально обработанный продукт (NOVA 1)");
+  const nIng=countIngredients(mainRaw);
+  if(raw && nIng<=4 && adds.filter(a=>a.risk>=1).length===0 && !hasSugar) addF(+5,"Короткий понятный состав без лишних добавок");
+  score=Math.max(0,Math.min(100,Math.round(score)));
+  if(!factors.length) factors.push({pts:0,text:"Явных минусов в составе не найдено"});
+
+  // личные противопоказания
+  const personal=[]; const push=(c,level,text)=>{personal.push({c,level,text})};
+  const has=(k)=>KW[k].test(main), inTr=(k)=>tr&&KW[k].test(tr);
+  const addF_=(f)=>adds.filter(a=>a.flags.includes(f));
+  const names=(arr)=>arr.map(a=>`E${a.code} ${a.name.toLowerCase()}`).join(", ");
+  const tagIn=(arr,c)=>(OFF_ALLERGEN[c]||[]).some(t=>(arr||[]).includes(t));
+  const allergen=(c,k,label)=>{ if(has(k)||tagIn(p.offAllergens,c)) push(c,"avoid",`Содержит: ${label}.`); else if(inTr(k)||tagIn(p.offTraces,c)) push(c,"caution",`Может содержать следы: ${label}.`); };
+  for(const c of conds){
+    switch(c){
+      case "gluten": allergen(c,"gluten","злаки с глютеном"); break;
+      case "lactose": allergen(c,"lactose","молоко или молочные продукты"); if(addF_("L").length) push(c,"avoid",`Добавка из лактозы: ${names(addF_("L"))}.`); break;
+      case "eggs": allergen(c,"eggs","яйца"); if(addF_("E").length) push(c,"avoid",`Добавка из яйца: ${names(addF_("E"))}.`); break;
+      case "peanuts": allergen(c,"peanuts","арахис"); break;
+      case "nuts": allergen(c,"nuts","орехи"); break;
+      case "soy": allergen(c,"soy","соя"); if(!has("soy")&&addF_("S").length) push(c,"caution",`${names(addF_("S"))}: часто делается из сои, источник не указан.`); break;
+      case "fish": allergen(c,"fish","рыба"); break;
+      case "shellfish": allergen(c,"shellfish","морепродукты"); break;
+      case "sesame": allergen(c,"sesame","кунжут"); break;
+      case "mustard": allergen(c,"mustard","горчица"); break;
+      case "celery": allergen(c,"celery","сельдерей"); break;
+      case "diabetes":
+        if(nOk(N.sugars)){ if(drink&&N.sugars>5) push(c,"avoid",`Сладкий напиток: ${fmt(N.sugars)} г сахара на 100 мл.`); else if(N.sugars>22.5) push(c,"avoid",`Сахара ${fmt(N.sugars)} г на 100 г, это очень много.`); else if(N.sugars>5) push(c,"caution",`Сахара ${fmt(N.sugars)} г на 100 г.`); }
+        else if(sugarFirst) push(c,"avoid","Сахар или сироп в начале списка, значит его много.");
+        else if(hasSugar) push(c,"caution","Есть добавленный сахар или сироп, количество не указано.");
+        if(/мальтодекстрин/i.test(main)) push(c,"caution","Мальтодекстрин быстро повышает сахар крови.");
+        if(adds.some(a=>a.code==="965")) push(c,"caution","Мальтит немного повышает сахар крови.");
+        break;
+      case "pressure":
+        if(nOk(N.salt)){ if(N.salt>1.5) push(c,"avoid",`Соли ${fmt(N.salt)} г на 100 г, это много.`); else if(N.salt>0.6) push(c,"caution",`Соли ${fmt(N.salt)} г на 100 г.`); }
+        else if(has("salt")) push(c,"caution","Есть соль, количество не указано.");
+        if(adds.some(a=>a.code==="621")) push(c,"caution","Глутамат натрия добавляет натрий.");
+        if(has("licorice")) push(c,"avoid","Солодка (лакрица) может повышать давление.");
+        if(has("caffeine")) push(c,"caution","Есть кофеин.");
+        break;
+      case "pregnancy":
+        if(has("alcohol")) push(c,"avoid","Содержит алкоголь или спирт.");
+        if(has("caffeine")) push(c,"caution","Есть кофеин: врачи советуют ограничивать его при беременности.");
+        if(has("quinine")) push(c,"caution","Есть хинин.");
+        if(addF_("B").length) push(c,"caution",`Лучше ограничить: ${names(addF_("B"))}.`);
+        break;
+      case "kids":
+        if(has("alcohol")) push(c,"avoid","Содержит алкоголь или спирт.");
+        if(has("caffeine")) push(c,"avoid","Есть кофеин или энергетические добавки.");
+        if(addF_("K").length) push(c,"caution",`Красители с предупреждением для детей: ${names(addF_("K"))}.`);
+        if(addF_("C").length) push(c,"caution",`Детям лучше ограничить: ${names(addF_("C"))}.`);
+        if(nOk(N.sugars)&&N.sugars>22.5) push(c,"caution",`Сахара ${fmt(N.sugars)} г на 100 г.`);
+        break;
+      case "asthma":
+        if(addF_("A").length) push(c,"avoid",`Может спровоцировать приступ: ${names(addF_("A"))}.`); break;
+      case "gut":
+        if(addF_("G").length) push(c,"caution",`Может раздражать кишечник или слабить: ${names(addF_("G"))}.`);
+        if(has("inulin")) push(c,"caution","Инулин может вызывать вздутие.");
+        break;
+      case "pku":
+        if(addF_("P").length) push(c,"avoid",`Содержит источник фенилаланина: ${names(addF_("P"))}.`); break;
+      case "halal":
+        if(has("pork")) push(c,"avoid","Содержит свинину или свиной жир.");
+        if(has("alcohol")) push(c,"avoid","Содержит алкоголь или спирт.");
+        if(has("ham")&&!has("pork")) push(c,"caution","Ветчина: проверьте вид мяса.");
+        { const v=addF_("V").concat(addF_("H").filter(a=>!a.flags.includes("V"))).concat(addF_("M"));
+          const uniq=[...new Map(v.map(a=>[a.code,a])).values()];
+          if(uniq.length && !/халал|халяль|halal/i.test(raw)) push(c,"caution",`Происхождение под вопросом: ${names(uniq)}. Ищите знак «Халал».`); }
+        if(/желатин/i.test(main)&&!adds.some(a=>a.code==="441")) push(c,"caution","Желатин: источник не указан.");
+        break;
+      case "vegetarian":
+      case "vegan":
+        if(has("meat")||has("fish")||has("shellfish")) push(c,"avoid","Содержит мясо, рыбу или морепродукты.");
+        if(addF_("V").length) push(c,"avoid",`Животного происхождения: ${names(addF_("V"))}.`);
+        if(addF_("M").length) push(c,"caution",`Может быть животного происхождения: ${names(addF_("M"))}.`);
+        if(c==="vegan"){
+          if(has("lactose")) push(c,"avoid","Содержит молоко.");
+          if(has("eggs")) push(c,"avoid","Содержит яйца.");
+          if(has("honey")) push(c,"avoid","Содержит мёд или продукты пчеловодства.");
+          const w=addF_("W").concat(addF_("E")); if(w.length) push(c,"avoid",`Не веганское: ${names(w)}.`);
+        }
+        break;
+    }
+  }
+  const grade = score>=80?"A":score>=60?"B":score>=40?"C":score>=20?"D":"E";
+  const verdict = {A:"Хороший выбор",B:"Неплохо",C:"Так себе",D:"Плохо",E:"Лучше избегать"}[grade];
+  const level = personal.some(x=>x.level==="avoid")?"bad":personal.length?"warn":"ok";
+  // для каждой добавки: кому она особенно не подходит
+  return {score,grade,verdict,factors,adds,personal,level,traces:tr.trim(),hasIngr:!!raw};
+}
+function plural(n,a,b,c){const m10=n%10,m100=n%100;const w=(m10===1&&m100!==11)?a:(m10>=2&&m10<=4&&(m100<10||m100>=20))?b:c;return n+" "+w;}
+function fmt(v){return String(Math.round(v*10)/10).replace(".",",");}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+
+/* ============ интерфейс ============ */
+const app=document.getElementById("app");
+let view={name:store.onboarded?"home":"onboard"};
+let flash=null; // сообщение об ошибке на следующем экране
+function go(v){view=v;render();window.scrollTo(0,0);}
+
+const ICON={
+  scan:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>',
+  photo:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+  text:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 6h14M5 10h14M5 14h9M5 18h6"/></svg>',
+  back:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+  user:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>'
+};
+function bar(back){
+  const n=store.conds.length, cp=curProfile(), many=store.profiles.length>1;
+  return `<div class="bar">${back?`<button class="icon-btn" data-act="home" aria-label="Назад">${ICON.back}</button>`:`<button class="logo" data-act="home"><span class="logo-mark"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M5 6v12M9 6v12M13 6v12M18 6v12"/></svg></span>Состав<b>ОК</b></button>`}
+  <span style="display:flex;gap:6px;align-items:center;min-width:0"><button class="chip-btn" data-act="plus" aria-label="СоставОК Плюс"><span class="plus-badge">${prem.ok?"ПЛЮС":"PRO"}</span></button>
+  <button class="chip-btn" data-act="profiles" style="min-width:0;overflow:hidden;text-overflow:ellipsis">${ICON.user}${many?esc(cp.name)+(n?` · ${n}`:""):(n?`Ограничения: ${n}`:"Ограничений нет")}</button></span></div>`;
+}
+
+function renderOnboard(){
+  const sel=new Set(store.conds), none=store.onboarded&&!store.conds.length;
+  app.innerHTML=`${store.onboarded?bar(true):`<div class="bar"><span class="logo"><span class="logo-mark"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M5 6v12M9 6v12M13 6v12M18 6v12"/></svg></span>Состав<b>ОК</b></span></div>`}
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <h1>${store.profiles.length>1?`Что нельзя: ${esc(curProfile().name)}`:"Что вам нельзя или не хочется есть?"}</h1>
+    ${store.profiles.length>1?`<div class="field"><label for="prof-name">Имя профиля</label><input id="prof-name" value="${esc(curProfile().name)}" maxlength="24"></div>`:""}
+    <p class="muted">Отметьте всё, что подходит. По этому списку приложение будет предупреждать о продуктах. Ничего не выбрано — будет общая оценка состава.</p>
+  </div>
+  <div class="groups">
+  ${CONDS.map(g=>`<div style="display:flex;flex-direction:column;gap:10px"><div class="label">${g.g}</div><div class="chips">${g.items.map(([id,l])=>`<button class="chip" data-cond="${id}" aria-pressed="${sel.has(id)}">${l}</button>`).join("")}</div></div>`).join("")}
+  <div class="chips"><button class="chip none" data-cond="none" aria-pressed="${none}">Ничего из этого</button></div>
+  </div>
+  <div class="sticky-foot">
+    <button class="btn btn-primary" data-act="saveConds">Готово</button>
+    <p class="foot-note">Это не диагноз и не замена совету врача. Список хранится только на этом телефоне.</p>
+  </div>`;
+}
+
+function renderHome(){
+  const allHist=store.history.map(id=>store.products[id]).filter(Boolean);
+  const lim=prem.ok?50:(CFG.free_history||10); const hist=allHist.slice(0,lim); const hidden=allHist.length-hist.length;
+  const fl=flash; flash=null;
+  app.innerHTML=`${bar(false)}
+  <section class="hero">
+    <div class="stripes" aria-hidden="true">${[6,2,3,8,2,5,2,3,7,2].map(w=>`<i style="width:${w}px"></i>`).join("")}</div>
+    <h1>Что внутри?</h1>
+    <p>Наведите камеру на штрих-код. Приложение найдёт товар в мировой базе и разберёт ешки, сахар, жиры и аллергены.</p>
+    <button class="btn btn-sun" data-act="scan">${ICON.scan}Сканировать</button>
+    <form class="code-row" id="code-form" autocomplete="off">
+      <input id="code-input" inputmode="numeric" placeholder="или цифры кода" aria-label="Цифры штрих-кода" maxlength="14">
+      <button type="submit">Найти</button>
+    </form>
+  </section>
+  ${fl?`<div class="err" role="alert">${esc(fl)}</div>`:""}
+  ${prem.ok?"":`<button class="btn btn-soft" data-act="plus" style="justify-content:space-between"><span>${freeLeft()?`Бесплатных проверок осталось: ${freeLeft()} из ${CFG.free_checks||10}`:"Бесплатные проверки закончились"}</span><span class="plus-badge">PRO</span></button>`}
+  <div class="ways">
+    <button class="way" data-act="pickLabel"><span class="ic">${ICON.photo}</span><strong>Фото состава</strong><span>Текст распознается прямо на телефоне</span></button>
+    <button class="way" data-act="manual"><span class="ic">${ICON.text}</span><strong>Ввести состав</strong><span>Вставьте или напечатайте текст</span></button>
+  </div>
+  ${hist.length?`<section class="card"><div class="sec-title"><h2>Проверенные</h2><span class="muted small">${hist.length}</span></div><div class="list">${hist.map(rowHtml).join("")}</div>${hidden>0?`<button class="btn btn-soft" data-act="plus">Ещё ${hidden} в истории · Плюс</button>`:""}</section>`:""}
+  <section class="card"><div class="sec-title"><h2>Примеры</h2><span class="tag">не реальные товары</span></div>
+    <div class="list">${EXAMPLES.map(rowHtml).join("")}</div></section>
+  <details class="card more" ${hist.length?"":"open"}><summary>Как это работает и что пока не умеет</summary>
+    <div class="limits"><ul>
+      <li><b>Камера.</b> Сайт просит доступ к камере и ищет код сам, как только тот попал в рамку. Если камера не включилась, можно снять фото или ввести цифры.</li>
+      <li><b>База товаров.</b> Open Food Facts: бесплатная открытая база, больше 4 миллионов товаров со всего мира. Казахстанских товаров в ней пока мало. Если товара нет, добавьте состав фото или текстом: он сохранится у вас и найдётся при следующем скане.</li>
+      <li><b>Оценка.</b> Баллы считаются по добавкам E (${new Set(ADD.map(a=>a[1])).size} в справочнике), сахару, соли, жирам и степени переработки. Это ориентир, а не медицинская рекомендация.</li>
+      <li><b>Хранение.</b> Ваши ограничения и проверенные товары хранятся только на этом телефоне.</li>
+    </ul></div>
+  </details>
+  <p class="foot-note">СоставОК не ставит диагнозы. При аллергии и болезнях всегда сверяйтесь с упаковкой и врачом.</p>`;
+  document.getElementById("code-form").addEventListener("submit",e=>{e.preventDefault();lookup(document.getElementById("code-input").value);});
+}
+function rowHtml(p){
+  const r=analyze(p,store.conds);
+  const sub=p.example?"Пример":p.code?p.code:"Без штрих-кода";
+  const mark=r.level==="bad"&&store.conds.length?`<span class="tag" style="background:var(--bad-bg);color:var(--bad-fg)">не вам</span>`:"";
+  return `<button class="row" data-open="${esc(p.id)}"><span class="grade sm g-${r.grade}">${r.grade}</span><span class="grow"><span class="t" style="display:block">${esc(p.name||"Без названия")}</span><span class="s mono" style="display:block">${esc(sub)}</span></span>${mark}</button>`;
+}
+
+async function lookup(raw){
+  const code=normCode(raw);
+  if(code.length!==8&&code.length!==13){flash="Нужны 8 или 13 цифр под штрих-кодом.";return go({name:"home"});}
+  const local=store.products[code];
+  if(local&&local.ingredients) return openProduct(local);
+  go({name:"loading",title:"Ищу в мировой базе",sub:"Open Food Facts · "+code});
+  try{
+    const j=await offFetch(code);
+    if(j&&j.status===1&&j.product){
+      const p=fromOff(code,j);
+      if(local&&local.ingredients&&!p.ingredients){p.ingredients=local.ingredients;}
+      store.products[code]=p; save(); return openProduct(p);
+    }
+    if(local) return openProduct(local);
+    go({name:"miss",code});
+  }catch(e){
+    if(local) return openProduct(local);
+    flash="Не получилось связаться с базой. Проверьте интернет и попробуйте ещё раз, или добавьте состав сами.";
+    go({name:"miss",code});
+  }
+}
+function freeLeft(){return Math.max(0,(CFG.free_checks||10)-(store.checked||[]).length);}
+function isLocked(p){return !prem.ok&&!p.example&&!(store.checked||[]).includes(p.id);}
+function openProduct(p){
+  if(!p.example){
+    store.history=[p.id,...store.history.filter(x=>x!==p.id)].slice(0,50);
+    store.checked=store.checked||[];
+    if(!prem.ok&&!store.checked.includes(p.id)&&freeLeft()>0) store.checked.push(p.id);
+    save();
+  }
+  go({name:"result",id:p.id,p});
+}
+
+function renderMiss(){
+  const c=view.code, ok=checkDigitOk(c), country=countryOf(c);
+  const fl=flash; flash=null;
+  app.innerHTML=`${bar(true)}
+  <div class="bc-box"><span class="grade sm" style="background:var(--accent);color:var(--accent-ink)">${ICON.scan}</span><div style="min-width:0"><div class="mono">${esc(c)}</div>
+  <div class="small muted">${ok?"Контрольная цифра верна":"Контрольная цифра не сходится: проверьте цифры"}${country?` · код выдан: ${esc(country)}`:""}</div></div></div>
+  ${fl?`<div class="err" role="alert">${esc(fl)}</div>`:""}
+  <div style="display:flex;flex-direction:column;gap:6px"><h1>Этого товара нет в мировой базе</h1>
+  <p class="muted">Добавьте состав один раз, и при следующем скане оценка появится сразу. Чтобы товар увидели все, его можно добавить в Open Food Facts через их бесплатное приложение.</p></div>
+  <button class="btn btn-primary" data-act="pickLabel">${ICON.photo}Сфотографировать состав</button>
+  <button class="btn btn-ghost" data-act="manual">${ICON.text}Ввести состав вручную</button>
+  <a class="btn btn-soft" href="https://world.openfoodfacts.org/product/${esc(c)}" target="_blank" rel="noopener">Открыть на Open Food Facts ↗</a>
+  <p class="foot-note">Код страны в штрих-коде показывает, где зарегистрирован код, а не всегда страну производства.</p>`;
+}
+
+function renderForm(){
+  const d=view.draft||{}; const N=d.nutr||{};
+  const v=(k)=>nOk(N[k])?String(N[k]).replace(".",","):"";
+  app.innerHTML=`${bar(true)}
+  <div style="display:flex;flex-direction:column;gap:6px"><h1>${d.fromPhoto?"Проверьте, что прочитано":"Состав продукта"}</h1>
+  <p class="muted">${d.fromPhoto?"Распознавание ошибается в мелком тексте. Сверьте с упаковкой и поправьте.":"Перепишите или вставьте текст после слова «Состав»."}</p></div>
+  ${d.photoUrl?`<img class="photo-prev" src="${d.photoUrl}" alt="Ваше фото упаковки">`:""}
+  <form id="pform" style="display:flex;flex-direction:column;gap:14px" autocomplete="off">
+    ${d.code?`<div class="bc-box"><div class="mono">${esc(d.code)}</div></div>`:`<div class="field"><label for="f-code">Штрих-код (необязательно)</label><input id="f-code" inputmode="numeric" class="mono" value="${esc(d.codeGuess||"")}"></div>`}
+    <div class="field"><label for="f-name">Название</label><input id="f-name" value="${esc(d.name||"")}" placeholder="Например, йогурт клубничный"></div>
+    <div class="field"><label for="f-ingr">Состав</label><textarea id="f-ingr" required placeholder="Молоко, сахар, клубника, загуститель E1442, краситель кармин…">${esc(d.ingredients||"")}</textarea></div>
+    <details class="more" ${Object.values(N).some(nOk)?"open":""}><summary>Пищевая ценность на 100 г (необязательно)</summary>
+      <div class="nut-grid" style="margin-top:12px">
+        ${[["sugars","Сахара, г"],["salt","Соль, г"],["fat","Жиры, г"],["satfat","Насыщенные жиры, г"],["protein","Белки, г"],["fiber","Клетчатка, г"]].map(([k,l])=>`<div class="field"><label for="n-${k}">${l}</label><input id="n-${k}" inputmode="decimal" class="mono" value="${v(k)}"></div>`).join("")}
+      </div></details>
+    <button class="btn btn-primary" type="submit">Оценить</button>
+  </form>`;
+  document.getElementById("pform").addEventListener("submit",e=>{
+    e.preventDefault();
+    const ingr=document.getElementById("f-ingr").value.trim(); if(!ingr) return;
+    const num=(k)=>{const s=document.getElementById("n-"+k).value.replace(",",".").trim();const x=parseFloat(s);return s&&isFinite(x)?x:null;};
+    let code=d.code||normCode((document.getElementById("f-code")||{}).value||"");
+    if(code&&code.length!==8&&code.length!==13) code="";
+    const id=code||("x"+Date.now());
+    const p=Object.assign({},d.base||{},{id,code:code||null,name:document.getElementById("f-name").value.trim()||"Без названия",ingredients:ingr,
+      nutr:{sugars:num("sugars"),salt:num("salt"),fat:num("fat"),satfat:num("satfat"),protein:num("protein"),fiber:num("fiber")},
+      source:d.base&&d.base.source==="Open Food Facts"?"Open Food Facts, состав добавлен вами":d.fromPhoto?"с фото":"вручную",savedAt:Date.now()});
+    store.products[id]=p; save(); openProduct(p);
+  });
+}
+
+function ringSvg(score,grade){
+  const R=46,C=2*Math.PI*R,off=C*(1-score/100);
+  return `<div class="ring" role="img" aria-label="Оценка ${score} из 100"><svg viewBox="0 0 108 108"><circle cx="54" cy="54" r="${R}" fill="none" stroke="var(--line)" stroke-width="10"/><circle cx="54" cy="54" r="${R}" fill="none" stroke="var(--g${grade.toLowerCase()})" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/></svg><div class="center"><span class="num">${score}</span><span class="of">из 100</span></div></div>`;
+}
+function renderResult(){
+  const p=view.p||store.products[view.id]||EXAMPLES.find(x=>x.id===view.id);
+  if(!p) return go({name:"home"});
+  const r=analyze(p,store.conds); const N=p.nutr||{};
+  const condsUsed=store.conds.length;
+  // какие добавки задевают ваши ограничения
+  const flagCond={K:["kids"],C:["kids"],B:["pregnancy"],A:["asthma"],P:["pku"],G:["gut"],H:["halal"],V:["vegetarian","vegan","halal"],W:["vegan"],M:["halal","vegetarian","vegan"],L:["lactose","vegan"],S:["soy"],E:["eggs","vegan"]};
+  const forYou=(a)=>{const s=new Set();for(const f of a.flags) (flagCond[f]||[]).forEach(c=>{if(store.conds.includes(c)) s.add(COND_NAME[c]);});return [...s];};
+  let banner;
+  if(!condsUsed) banner=`<div class="banner neutral"><h2>Общая оценка</h2><p>Ограничения не выбраны. <button class="chip-btn" data-act="onboard" style="margin-top:6px">Указать свои</button></p></div>`;
+  else if(!r.hasIngr) banner="";
+  else if(r.level==="ok") banner=`<div class="banner ok"><h2>По вашим ограничениям замечаний нет</h2><p class="small">Проверено по составу на упаковке: ${store.conds.map(c=>esc(COND_NAME[c])).join(", ")}.</p></div>`;
+  else{
+    const byC={}; r.personal.forEach(x=>{(byC[x.c]=byC[x.c]||[]).push(x)});
+    banner=`<div class="banner ${r.level}"><h2>${r.level==="bad"?"Вам, скорее всего, не подходит":"Есть на что обратить внимание"}</h2><ul>${Object.entries(byC).map(([c,xs])=>`<li><b>${esc(COND_NAME[c])}.</b> ${xs.map(x=>esc(x.text)).join(" ")}</li>`).join("")}</ul></div>`;
+  }
+  if(isLocked(p)){
+    app.innerHTML=`${bar(true)}
+    <section class="card"><span class="res-name">${esc(p.name||"Без названия")}</span><span class="small muted mono">${p.code?esc(p.code):""}</span></section>
+    ${banner}
+    <section class="plus-hero"><span class="plus-badge" style="align-self:flex-start">СОСТАВОК ПЛЮС</span>
+      <h2 style="color:var(--bg);font-size:1.2rem">Бесплатные проверки закончились</h2>
+      <p style="opacity:.85">Вы проверили ${plural((store.checked||[]).length,"продукт","продукта","продуктов")}. Оценка A–E, разбор добавок E и пищевая ценность доступны в подписке. Предупреждения по вашим ограничениям выше остаются бесплатными.</p>
+      ${!store.trialUsed?`<button class="btn btn-sun" data-act="trial">Попробовать ${CFG.trial_days||3} дня бесплатно</button>`:""}
+      <button class="btn btn-ghost" data-act="plus" style="background:var(--bg)">Оформить Плюс от ${Number(CFG.price_month).toLocaleString("ru-RU")} ₸</button>
+    </section>
+    <p class="foot-note">Это не медицинская рекомендация. При аллергии и болезнях сверяйтесь с упаковкой и врачом.</p>`;
+    return;
+  }
+  const nutRows=[["sugars","Сахара",5,22.5],["salt","Соль",0.3,1.5],["fat","Жиры",3,17.5],["satfat","Насыщенные жиры",1.5,5]].filter(([k])=>nOk(N[k]));
+  const extra=[["protein","Белки"],["fiber","Клетчатка"]].filter(([k])=>nOk(N[k]));
+  app.innerHTML=`${bar(true)}
+  <section class="card">
+    ${p.img?`<div style="display:flex;gap:12px;align-items:center"><img class="offimg" src="${esc(p.img)}" alt="" loading="lazy"><span class="small muted">Данные: Open Food Facts, открытая база, её заполняют пользователи</span></div>`:""}
+    <div class="res-top">${ringSvg(r.score,r.grade)}
+      <div style="display:flex;flex-direction:column;gap:6px;min-width:0">
+        <span class="res-name">${esc(p.name||"Без названия")}</span>
+        <span class="verdict"><span class="grade sm g-${r.grade}">${r.grade}</span>${r.verdict}</span>
+        <span class="small muted mono">${p.example?"Пример, не реальный товар":p.code?esc(p.code)+(countryOf(p.code)?" · "+esc(countryOf(p.code)):""):"Без штрих-кода"}</span>
+      </div></div>
+  </section>
+  ${r.hasIngr?"":`<div class="banner warn"><h2>В базе нет состава</h2><p>Оценка неполная: по ней не видно добавок и аллергенов. Добавьте состав с упаковки.</p><div class="actions" style="margin-top:4px"><button class="btn btn-primary" data-act="pickLabel">Фото состава</button><button class="btn btn-ghost" data-act="edit">Ввести</button></div></div>`}
+  ${banner}
+  ${familyHtml(p,r)}
+  <section class="card"><h2>Почему такая оценка</h2><div class="factors">
+    ${r.factors.map(f=>`<div class="factor"><span class="pts ${f.pts<0?"neg":f.pts>0?"pos":"zero"}">${f.pts>0?"+":""}${f.pts}</span><span>${esc(f.text)}</span></div>`).join("")}
+  </div><p class="small muted">Старт со 100 баллов. Пороги сахара, соли и жиров взяты из британской системы «светофор» для продуктов (на 100 г).</p></section>
+  <section class="card"><div class="sec-title"><h2>Пищевые добавки</h2><span class="muted small">${r.adds.length?plural(r.adds.length,"добавка","добавки","добавок"):""}</span></div>
+    ${r.adds.length?`<div>${r.adds.map(a=>{const fy=forYou(a);return `<details class="add"><summary><span class="ecode r${a.risk}">E${esc(a.code)}</span><span class="nm">${esc(a.name)}</span><span class="lvl" style="color:${["var(--ok-fg)","var(--muted)","var(--warn-fg)","var(--bad-fg)"][a.risk]}">${RISK_TXT[a.risk]}</span></summary><p>${esc(a.note)}</p>${fy.length?`<div class="for-you">Важно для вас: ${esc(fy.join(", "))}</div>`:""}</details>`}).join("")}</div>`:`<p class="muted">Добавок с кодами E не найдено.</p>`}
+  </section>
+  ${nutRows.length||extra.length?`<section class="card"><h2>На 100 г</h2><div class="nut">
+    ${nutRows.map(([k,l,lo,hi])=>{const x=N[k];const c=x>hi?"hi":x>lo?"mid":"lo";return `<span>${l}</span><span class="v">${fmt(x)} г</span><span class="dot ${c}">${c==="hi"?"много":c==="mid"?"средне":"мало"}</span>`}).join("")}
+    ${extra.map(([k,l])=>`<span>${l}</span><span class="v">${fmt(N[k])} г</span><span></span>`).join("")}
+  </div></section>`:""}
+  <section class="card"><h2>Состав</h2><p class="ingr">${esc(p.ingredients||"—")}</p>
+    ${r.traces?`<p class="small"><b>Следы:</b> ${esc(r.traces)}</p>`:""}
+    <p class="small muted">${p.example?"Состав примера составлен для демонстрации.":`Источник: ${esc(p.source||"вручную")}${p.savedAt?", "+new Date(p.savedAt).toLocaleDateString("ru-RU"):""}.`}</p></section>
+  <div class="actions">
+    <button class="btn btn-ghost" data-act="compare">Сравнить${prem.ok?"":' <span class="plus-badge">PRO</span>'}</button>
+    <button class="btn btn-primary" data-act="scan">${ICON.scan}Ещё</button>
+  </div>
+  ${p.example?"":`<div class="actions"><button class="btn btn-ghost" data-act="edit">Изменить</button><button class="btn btn-ghost" data-act="del" style="color:var(--bad-fg)">Удалить</button></div>`}
+  <p class="foot-note">Оценка показывает, насколько состав близок к простой цельной еде. Это не медицинская рекомендация. При аллергии и болезнях сверяйтесь с упаковкой и врачом.</p>`;
+}
+
+function renderLoading(){
+  app.innerHTML=`${bar(true)}<div class="loading"><div class="scanline" aria-hidden="true"></div><h2>${esc(view.title)}</h2><p class="muted">${esc(view.sub||"")}</p>${view.progress?'<div class="prog"><i id="prog-bar"></i></div>':""}</div>`;
+}
+
+function familyHtml(p,rMine){
+  if(store.profiles.length<2) return "";
+  const others=store.profiles.filter(x=>x.id!==store.active);
+  if(!prem.ok) return `<button class="btn btn-soft" data-act="plus">Проверить для всей семьи · Плюс</button>`;
+  const rows=others.map(pr=>{const rr=analyze(p,pr.conds);const lv=!pr.conds.length?"neutral":!rr.hasIngr?"neutral":rr.level;
+    const txt=!pr.conds.length?"ограничений нет":lv==="ok"?"подходит":lv==="warn"?"осторожно: "+rr.personal.map(x=>x.text).join(" "):"не подходит: "+rr.personal.filter(x=>x.level==="avoid").map(x=>x.text).join(" ");
+    const col={ok:"var(--ok-fg)",warn:"var(--warn-fg)",bad:"var(--bad-fg)",neutral:"var(--muted)"}[lv];
+    return `<div class="fam-row"><span class="grade sm" style="background:var(--accent-soft);color:var(--ink)">${esc(pr.name.slice(0,1).toUpperCase())}</span><span><b>${esc(pr.name)}</b> · <span style="color:${col}">${esc(txt)}</span></span></div>`;}).join("");
+  return `<section class="card"><h2>Для семьи</h2><div class="fam">${rows}</div></section>`;
+}
+
+function renderProfiles(){
+  const fl=flash; flash=null;
+  app.innerHTML=`${bar(true)}
+  <div style="display:flex;flex-direction:column;gap:6px"><h1>Профили</h1>
+  <p class="muted">У каждого члена семьи свои ограничения. Оценка показывается для выбранного профиля${prem.ok?", а ниже видно, кому ещё продукт не подходит":""}.</p></div>
+  ${fl?`<div class="err" role="alert">${esc(fl)}</div>`:""}
+  <section class="card"><div>${store.profiles.map(pr=>`<div class="prof ${pr.id===store.active?"active":""}">
+    <span class="av">${esc(pr.name.slice(0,1).toUpperCase())}</span>
+    <span class="grow" style="flex:1;min-width:0"><b>${esc(pr.name)}</b>${pr.id===store.active?' <span class="tag">выбран</span>':""}<br><span class="small muted">${pr.conds.length?esc(pr.conds.map(c=>COND_NAME[c]).join(", ")):"Ограничений нет"}</span></span>
+    <span style="display:flex;flex-direction:column;gap:6px">${pr.id!==store.active?`<button class="mini-btn" data-prof-use="${pr.id}">Выбрать</button>`:""}<button class="mini-btn" data-prof-edit="${pr.id}">Изменить</button></span>
+  </div>`).join("")}</div></section>
+  <button class="btn ${prem.ok?"btn-primary":"btn-soft"}" data-act="addProfile">Добавить члена семьи${prem.ok?"":' <span class="plus-badge">PRO</span>'}</button>
+  ${store.profiles.length>1&&store.active!==store.profiles[0].id?`<button class="btn btn-ghost" data-act="delProfile" style="color:var(--bad-fg)">Удалить профиль «${esc(curProfile().name)}»</button>`:""}
+  <p class="foot-note">Предупреждения об аллергенах и ваших ограничениях всегда бесплатны.</p>`;
+}
+
+function renderPlus(){
+  const fl=flash; flash=null; const okm=view.ok; const id=deviceId();
+  const wa=String(CFG.whatsapp||"").replace(/\D/g,"");
+  const msg=`Здравствуйте! Оплатил(а) СоставОК Плюс. Мой ID: ${fmtId(id)}`;
+  const kaspiLink=typeof CFG.kaspi_link==="string"&&CFG.kaspi_link.startsWith("https://")?CFG.kaspi_link:"";
+  const payReady=!!PUB&&(CFG.kaspi_phone||kaspiLink);
+  const autoPay=!!PUB&&typeof CFG.payment_api==="string"&&CFG.payment_api.startsWith("https://");
+  app.innerHTML=`${bar(true)}
+  <section class="plus-hero"><span class="plus-badge" style="align-self:flex-start">СОСТАВОК ПЛЮС</span>
+    <h1>${prem.ok?(prem.trial?"Пробный период включён":"Подписка активна"):"Больше пользы для всей семьи"}</h1>
+    <p style="opacity:.85">${prem.ok?`До ${ruDate(prem.until)} включительно.`:"Главное остаётся бесплатным: сканер, оценка и предупреждения по вашим ограничениям."}</p></section>
+  ${okm?`<div class="ok-msg" role="status">${esc(okm)}</div>`:""}
+  ${fl?`<div class="err" role="alert">${esc(fl)}</div>`:""}
+  <section class="card"><h2>Что даёт Плюс</h2><ul class="perks">
+    <li><span><b>Проверки без ограничений.</b> Бесплатно — первые ${CFG.free_checks||10} продуктов.</span></li>
+    <li><span><b>Профили семьи.</b> До 6 человек со своими аллергиями и ограничениями.</span></li>
+    <li><span><b>Проверка сразу для всех.</b> После скана видно, кому из семьи продукт не подходит.</span></li>
+    <li><span><b>Сравнение двух продуктов.</b> Сахар, соль, жиры, добавки и оценка рядом.</span></li>
+    <li><span><b>Вся история.</b> 50 последних товаров вместо ${CFG.free_history||10}.</span></li>
+  </ul>
+  <div class="price-row"><div class="price"><span class="small muted">Месяц</span><b>${Number(CFG.price_month).toLocaleString("ru-RU")} ₸</b></div>
+  <div class="price"><span class="small muted">Полгода</span><b>${Number(CFG.price_half_year).toLocaleString("ru-RU")} ₸</b></div></div>
+  ${!prem.ok&&!store.trialUsed?`<button class="btn btn-sun" data-act="trial">Попробовать ${CFG.trial_days||3} дня бесплатно</button>`:""}
+  </section>
+  ${autoPay&&!prem.ok?`<section class="card"><h2>Оплатить</h2><p class="small muted">Картой любого банка. После оплаты вы вернётесь сюда, и Плюс включится сам.</p>
+    <div class="actions"><button class="btn btn-primary" data-act="buy" data-plan="month">Месяц · ${Number(CFG.price_month).toLocaleString("ru-RU")} ₸</button><button class="btn btn-primary" data-act="buy" data-plan="half">Полгода · ${Number(CFG.price_half_year).toLocaleString("ru-RU")} ₸</button></div></section>`:""}
+  <section class="card"><h2>${autoPay?"Есть код активации?":"Как оплатить"}</h2>
+  ${autoPay?"":payReady?`<ol class="steps">
+    <li>Оплатите в Kaspi${CFG.kaspi_phone?` по номеру <b class="mono">${esc(CFG.kaspi_phone)}</b>`:""}.${kaspiLink?` <a href="${esc(kaspiLink)}" target="_blank" rel="noopener">Открыть оплату в Kaspi ↗</a>`:""}</li>
+    <li>Отправьте владельцу ваш ID${wa?" в WhatsApp":""}. Это номер этого телефона в приложении:<div class="devid" style="margin-top:6px">${fmtId(id)}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="mini-btn" data-act="copyId">Скопировать ID</button>${wa?`<a class="mini-btn" style="text-decoration:none" href="https://wa.me/${wa}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Написать в WhatsApp ↗</a>`:""}</div></li>
+    <li>Вам пришлют ссылку или код. Откройте ссылку на этом телефоне или вставьте код ниже.</li>
+  </ol>`:`<p class="muted">Оплата пока не настроена. Попробуйте пробный период, а купить можно будет позже.</p><div class="small muted">Ваш ID: <span class="mono">${fmtId(id)}</span></div>`}
+  <form id="act-form" class="field" autocomplete="off" style="margin-top:4px"><label for="act-code">Код активации</label>
+    <textarea id="act-code" style="min-height:70px" placeholder="Вставьте код или ссылку"></textarea>
+    <button class="btn btn-primary" type="submit">Активировать</button></form>
+  </section>
+  <p class="foot-note">Код работает только на телефоне с этим ID. Если очистить данные браузера, ID сменится: напишите владельцу, и он выдаст новый код.</p>`;
+  document.getElementById("act-form").addEventListener("submit",async e=>{
+    e.preventDefault(); const v=document.getElementById("act-code").value; if(!v.trim()) return;
+    const err=await activate(v); if(err){flash=err;go({name:"plus"});} else go({name:"plus",ok:"Готово! СоставОК Плюс включён до "+ruDate(prem.until)+"."});
+  });
+}
+
+function renderPick(){
+  const base=findProduct(view.base);
+  const list=[...store.history.map(id=>store.products[id]).filter(Boolean),...EXAMPLES].filter(x=>x.id!==view.base);
+  app.innerHTML=`${bar(true)}<div style="display:flex;flex-direction:column;gap:6px"><h1>С чем сравнить?</h1><p class="muted">Первый продукт: ${esc(base?base.name:"")}</p></div>
+  <section class="card"><div class="list">${list.map(p=>rowHtml(p).replace('data-open="','data-cmp="')).join("")}</div></section>`;
+}
+function findProduct(id){return store.products[id]||EXAMPLES.find(x=>x.id===id);}
+function renderCompare(){
+  const A=findProduct(view.a), B=findProduct(view.b); if(!A||!B) return go({name:"home"});
+  const ra=analyze(A,store.conds), rb=analyze(B,store.conds);
+  const na=A.nutr||{}, nb=B.nutr||{};
+  const num=(x)=>nOk(x)?fmt(x)+" г":"—";
+  const better=(x,y,lowGood)=>(!nOk(x)||!nOk(y)||x===y)?["",""]:((lowGood?x<y:x>y)?["win",""]:["","win"]);
+  const row=(label,va,vb,cls)=>`<tr><th scope="row">${label}</th><td class="${cls[0]}">${va}</td><td class="${cls[1]}">${vb}</td></tr>`;
+  const worst=r=>r.adds.length?`E${esc(r.adds[0].code)} ${esc(r.adds[0].name)}`:"нет";
+  const lv=r=>!store.conds.length?"—":r.level==="ok"?"подходит":r.level==="warn"?"осторожно":"не подходит";
+  const lvn=r=>({ok:0,warn:1,bad:2})[r.level];
+  app.innerHTML=`${bar(true)}<h1>Сравнение</h1>
+  <section class="card"><div style="overflow-x:auto"><table class="cmp"><thead><tr><th></th><th>${esc(A.name)}</th><th>${esc(B.name)}</th></tr></thead><tbody>
+  ${row("Оценка",`<span class="grade sm g-${ra.grade}">${ra.grade}</span> ${ra.score}`,`<span class="grade sm g-${rb.grade}">${rb.grade}</span> ${rb.score}`,better(ra.score,rb.score,false))}
+  ${row("Вам",lv(ra),lv(rb),store.conds.length?better(lvn(ra),lvn(rb),true):["",""])}
+  ${row("Сахара",num(na.sugars),num(nb.sugars),better(na.sugars,nb.sugars,true))}
+  ${row("Соль",num(na.salt),num(nb.salt),better(na.salt,nb.salt,true))}
+  ${row("Насыщ. жиры",num(na.satfat),num(nb.satfat),better(na.satfat,nb.satfat,true))}
+  ${row("Белки",num(na.protein),num(nb.protein),better(na.protein,nb.protein,false))}
+  ${row("Добавок E",String(ra.adds.length),String(rb.adds.length),better(ra.adds.length,rb.adds.length,true))}
+  ${row("Самая спорная",worst(ra),worst(rb),["",""])}
+  </tbody></table></div><p class="small muted">Зелёным отмечено то, что лучше. Значения на 100 г.</p></section>
+  ${(()=>{const w=ra.score===rb.score?null:(ra.score>rb.score?A:B);return w?`<div class="banner ok"><h2>По составу лучше: ${esc(w.name)}</h2></div>`:""})()}`;
+}
+
+function render(){
+  ({profiles:renderProfiles,plus:renderPlus,pick:renderPick,compare:renderCompare,onboard:renderOnboard,home:renderHome,miss:renderMiss,form:renderForm,result:renderResult,loading:renderLoading}[view.name]||renderHome)();
+}
+
+/* ============ события ============ */
+let pendingCode=null, pendingBase=null;
+app.addEventListener("click",e=>{
+  const c=e.target.closest("[data-cond]");
+  if(c){
+    const id=c.dataset.cond;
+    if(id==="none"){store.conds=[];save();app.querySelectorAll("[data-cond]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.cond==="none"?"true":"false"));return;}
+    const s=new Set(store.conds); s.has(id)?s.delete(id):s.add(id); store.conds=[...s];save();
+    if(id==="vegan"&&s.has("vegan")){}
+    c.setAttribute("aria-pressed",s.has(id)?"true":"false");
+    const n=app.querySelector('[data-cond="none"]'); if(n) n.setAttribute("aria-pressed","false");
+    return;
+  }
+  const cm=e.target.closest("[data-cmp]");
+  if(cm){go({name:"compare",a:view.base,b:cm.dataset.cmp});return;}
+  const pu=e.target.closest("[data-prof-use]");
+  if(pu){switchProfile(pu.dataset.profUse);go({name:"profiles"});return;}
+  const pe=e.target.closest("[data-prof-edit]");
+  if(pe){switchProfile(pe.dataset.profEdit);go({name:"onboard"});return;}
+  const o=e.target.closest("[data-open]");
+  if(o){const id=o.dataset.open;const p=store.products[id]||EXAMPLES.find(x=>x.id===id);if(p) openProduct(p);return;}
+  const a=e.target.closest("[data-act]"); if(!a) return;
+  const act=a.dataset.act;
+  if(act==="home") go({name:store.onboarded?"home":"onboard"});
+  else if(act==="onboard") go({name:"onboard"});
+  else if(act==="profiles") go({name:"profiles"});
+  else if(act==="plus") go({name:"plus"});
+  else if(act==="addProfile"){
+    if(!prem.ok) return go({name:"plus"});
+    if(store.profiles.length>=6){flash="Можно до 6 профилей.";return go({name:"profiles"});}
+    save(); const np={id:"p"+Date.now(),name:"Профиль "+(store.profiles.length+1),conds:[]}; store.profiles.push(np); switchProfile(np.id); go({name:"onboard"});
+  }
+  else if(act==="delProfile"){
+    if(a.dataset.sure){const id=store.active; store.profiles=store.profiles.filter(x=>x.id!==id); store.active=store.profiles[0].id; store.conds=curProfile().conds.slice(); save(); go({name:"profiles"});}
+    else{a.dataset.sure="1";a.textContent="Нажмите ещё раз, чтобы удалить";}
+  }
+  else if(act==="trial"){
+    const d=new Date(); d.setDate(d.getDate()+(CFG.trial_days||3)-1);
+    store.trialUntil=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); store.trialUsed=true; save();
+    checkPremium().then(()=>go({name:"plus",ok:"Пробный период включён до "+ruDate(store.trialUntil)+"."}));
+  }
+  else if(act==="copyId"){const t=fmtId(deviceId());try{navigator.clipboard.writeText(t).then(()=>{a.textContent="Скопировано";},()=>{});}catch(_){} }
+  else if(act==="buy"){
+    a.disabled=true; a.textContent="Открываю оплату…";
+    fetch(CFG.payment_api.replace(/\/$/,"")+"/create",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({device:deviceId(),plan:a.dataset.plan,back:location.origin+location.pathname})})
+      .then(r=>r.json()).then(j=>{ if(j&&typeof j.url==="string"&&j.url.startsWith("https://")) location.href=j.url; else throw 0; })
+      .catch(()=>{flash="Не получилось открыть оплату. Проверьте интернет и попробуйте ещё раз.";go({name:"plus"});});
+  }
+  else if(act==="compare"){ if(!prem.ok) return go({name:"plus"}); go({name:"pick",base:view.p.id}); }
+  else if(act==="saveConds"){const nm=document.getElementById("prof-name");if(nm&&nm.value.trim())curProfile().name=nm.value.trim().slice(0,24);store.onboarded=true;save();go({name:store.profiles.length>1?"profiles":"home"});}
+  else if(act==="pickBarcode"){document.getElementById("file-barcode").value="";document.getElementById("file-barcode").click();}
+  else if(act==="scan") openScanner();
+  else if(act==="pickLabel"){pendingCode=view.name==="miss"?view.code:(view.name==="result"&&view.p&&!view.p.example?view.p.code:null);pendingBase=view.name==="result"?view.p:null;document.getElementById("file-label").value="";document.getElementById("file-label").click();}
+  else if(act==="manual"){go({name:"form",draft:{code:view.name==="miss"?view.code:null}});}
+  else if(act==="edit"){const p=view.p;go({name:"form",draft:{code:p.code,name:p.name,ingredients:p.ingredients,nutr:p.nutr,base:p}});}
+  else if(act==="del"){const p=view.p;if(a.dataset.sure){delete store.products[p.id];store.history=store.history.filter(x=>x!==p.id);save();go({name:"home"});}else{a.dataset.sure="1";a.textContent="Нажмите ещё раз, чтобы удалить";}}
+});
+document.getElementById("file-barcode").addEventListener("change",async e=>{
+  const f=e.target.files&&e.target.files[0]; if(!f) return;
+  go({name:"loading",title:"Ищу штрих-код на фото",sub:"Это займёт пару секунд"});
+  let code=null; try{code=await decodeBarcode(f);}catch(err){}
+  if(code) return lookup(code);
+  flash="Штрих-код на фото не распознался. Снимите полоски крупно, ровно и без бликов, или введите цифры под кодом.";
+  go({name:"home"});
+  setTimeout(()=>{const i=document.getElementById("code-input");if(i) i.focus();},50);
+});
+document.getElementById("file-label").addEventListener("change",async e=>{
+  const f=e.target.files&&e.target.files[0]; if(!f) return;
+  const code=pendingCode, base=pendingBase; const back=code?{name:"miss",code}:{name:"home"};
+  go({name:"loading",title:"Читаю текст на фото",sub:"Первый раз загружается словарь, это до минуты.",progress:true});
+  let photoUrl=null; try{photoUrl=URL.createObjectURL(f);}catch(_){}
+  try{
+    const txt=await ocrImage(f,pr=>{const b=document.getElementById("prog-bar");if(b)b.style.width=Math.round(pr*100)+"%";});
+    const ingr=extractIngredients(txt);
+    go({name:"form",draft:{code:code||null,name:base?base.name:"",ingredients:ingr,nutr:base?base.nutr:{},fromPhoto:true,photoUrl,base}});
+    if(!ingr){const t=document.getElementById("f-ingr");if(t)t.placeholder="Текст на фото не распознался. Введите состав вручную.";}
+  }catch(err){
+    flash="Не получилось распознать фото. Нужен интернет при первом запуске. Можно ввести состав вручную."; go(back);
+  }
+});
+
+/* ============ живой сканер ============ */
+const sc={on:false,stream:null,last:null,lastAt:0,bd:null,reader:null,cv:document.createElement("canvas")};
+const scEl=document.getElementById("scanner"), video=document.getElementById("sc-video");
+async function openScanner(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.isSecureContext){
+    flash="Живая камера работает только на сайте с https. Снимите фото штрих-кода."; go({name:"home"});
+    return pickBarcodePhoto();
+  }
+  scEl.hidden=false; document.getElementById("sc-hint").textContent="Включаю камеру…";
+  try{
+    sc.stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:720}}});
+  }catch(err){
+    closeScanner();
+    flash=(err&&err.name==="NotAllowedError")?"Нет доступа к камере. Разрешите камеру для этого сайта в настройках браузера или снимите фото.":"Камера не включилась. Снимите фото штрих-кода или введите цифры.";
+    return go({name:"home"});
+  }
+  video.srcObject=sc.stream; try{await video.play();}catch(_){}
+  const track=sc.stream.getVideoTracks()[0];
+  try{const cap=track.getCapabilities&&track.getCapabilities(); document.getElementById("sc-torch").hidden=!(cap&&cap.torch);}catch(_){}
+  if(!sc.bd&&"BarcodeDetector" in window){
+    try{const f=await BarcodeDetector.getSupportedFormats(); if(f.includes("ean_13")) sc.bd=new BarcodeDetector({formats:["ean_13","ean_8","upc_a","upc_e"].filter(x=>f.includes(x))});}catch(_){}
+  }
+  if(!sc.bd&&!sc.reader&&window.ZXing){
+    const Z=window.ZXing,h=new Map(); h.set(Z.DecodeHintType.POSSIBLE_FORMATS,[Z.BarcodeFormat.EAN_13,Z.BarcodeFormat.EAN_8,Z.BarcodeFormat.UPC_A,Z.BarcodeFormat.UPC_E]);
+    sc.reader=new Z.MultiFormatReader(); sc.reader.setHints(h);
+  }
+  document.getElementById("sc-hint").textContent="Наведите камеру на штрих-код. Поиск начнётся сам.";
+  sc.on=true; sc.last=null; tick();
+}
+function closeScanner(){
+  sc.on=false; scEl.hidden=true; document.getElementById("sc-frame").classList.remove("hit");
+  if(sc.stream){sc.stream.getTracks().forEach(t=>t.stop()); sc.stream=null;}
+  video.srcObject=null; document.getElementById("sc-torch").setAttribute("aria-pressed","false");
+}
+async function readFrame(){
+  if(!video.videoWidth) return null;
+  if(sc.bd){const r=await sc.bd.detect(video); return r&&r[0]?r[0].rawValue:null;}
+  if(!sc.reader) return null;
+  const Z=window.ZXing, vw=video.videoWidth, vh=video.videoHeight;
+  const cw=Math.round(vw*0.9), ch=Math.round(vh*0.5), sx=Math.round((vw-cw)/2), sy=Math.round((vh-ch)/2);
+  const k=Math.min(1,900/cw); sc.cv.width=Math.round(cw*k); sc.cv.height=Math.round(ch*k);
+  sc.cv.getContext("2d",{willReadFrequently:true}).drawImage(video,sx,sy,cw,ch,0,0,sc.cv.width,sc.cv.height);
+  try{return sc.reader.decode(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(sc.cv)))).getText();}catch(_){return null;}
+}
+async function tick(){
+  if(!sc.on) return;
+  let raw=null; try{raw=await readFrame();}catch(_){}
+  if(raw){
+    const code=normCode(raw);
+    if((code.length===13||code.length===8)&&checkDigitOk(code)){
+      const now=Date.now();
+      if(code===sc.last&&now-sc.lastAt<1500){
+        document.getElementById("sc-frame").classList.add("hit");
+        try{navigator.vibrate&&navigator.vibrate(60);}catch(_){}
+        closeScanner(); lookup(code); return;
+      }
+      sc.last=code; sc.lastAt=now;
+    }
+  }
+  setTimeout(tick, sc.bd?60:90);
+}
+function pickBarcodePhoto(){const i=document.getElementById("file-barcode");i.value="";i.click();}
+document.getElementById("sc-close").onclick=closeScanner;
+document.getElementById("sc-photo").onclick=()=>{closeScanner();pickBarcodePhoto();};
+document.getElementById("sc-type").onclick=()=>{closeScanner();go({name:"home"});setTimeout(()=>{const i=document.getElementById("code-input");if(i)i.focus();},60);};
+document.getElementById("sc-torch").onclick=async e=>{
+  const b=e.currentTarget, on=b.getAttribute("aria-pressed")!=="true";
+  try{await sc.stream.getVideoTracks()[0].applyConstraints({advanced:[{torch:on}]}); b.setAttribute("aria-pressed",String(on));}catch(_){}
+};
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&sc.on) closeScanner();});
+if("serviceWorker" in navigator&&location.protocol==="https:"){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}
+render();
+async function waitPaid(order){
+  go({name:"loading",title:"Проверяю оплату",sub:"Обычно это несколько секунд."});
+  for(let i=0;i<40;i++){
+    try{
+      const r=await fetch(CFG.payment_api.replace(/\/$/,"")+"/status?order="+encodeURIComponent(order),{cache:"no-store"});
+      const j=await r.json();
+      if(j.token){const err=await activate(j.token); if(err){flash=err;return go({name:"plus"});} return go({name:"plus",ok:"Оплата прошла! СоставОК Плюс включён до "+ruDate(prem.until)+"."});}
+      if(j.status==="failed"){flash="Оплата не прошла. Деньги не списаны, можно попробовать ещё раз.";return go({name:"plus"});}
+    }catch(e){}
+    await new Promise(res=>setTimeout(res,3000));
+  }
+  flash="Оплата ещё не подтвердилась. Если деньги списались, откройте раздел «Плюс» через пару минут: подписка включится сама."; store.pendingOrder=order; save(); go({name:"plus"});
+}
+async function handleHash(){
+  if(/^#paid=/.test(location.hash)&&CFG.payment_api){
+    const order=decodeURIComponent(location.hash.slice(6));
+    try{history.replaceState(null,"",location.pathname+location.search);}catch(_){}
+    await waitPaid(order); return true;
+  }
+  if(!/^#k=/.test(location.hash)) return false;
+  const tok=decodeURIComponent(location.hash.slice(3));
+  try{history.replaceState(null,"",location.pathname+location.search);}catch(_){}
+  const err=await activate(tok);
+  if(err){flash=err+" Если приложение установлено на главный экран, откройте его и вставьте код в разделе «Плюс».";go({name:"plus"});}
+  else go({name:"plus",ok:"Готово! СоставОК Плюс включён до "+ruDate(prem.until)+"."});
+  return true;
+}
+window.addEventListener("hashchange",()=>{handleHash();});
+(async()=>{
+  await loadRemote();
+  await checkPremium();
+  if(await handleHash()) return;
+  if(store.pendingOrder&&!prem.ok&&CFG.payment_api){const o=store.pendingOrder; store.pendingOrder=null; save(); return waitPaid(o);}
+  if(["home","result","profiles","plus"].includes(view.name)) render();
+})();
+</script>
+</body>
+</html>
